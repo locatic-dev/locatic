@@ -131,6 +131,34 @@ test('field help sits next to its field and follows the draft', async ({
   await rules.screenshot({ path: test.info().outputPath('how-it-works.png') })
 })
 
+test('field help opens on hover and pins on click', async ({ page }) => {
+  await page.getByLabel('tag', { exact: true }).fill('BuildWeekend 26')
+  const trigger = page.getByRole('button', { name: 'how tag works' })
+  const tip = page.getByRole('dialog')
+
+  // Hover reads the tip without taking focus from the form.
+  await trigger.hover()
+  await expect(tip).toContainText('submitting adds')
+  await expect(page.getByLabel('tag', { exact: true })).toBeFocused()
+
+  // The pointer can travel into the tip to reach its link.
+  await tip.getByRole('link', { name: '#buildweekend-26' }).hover()
+  await expect(tip).toBeVisible()
+
+  await page.mouse.move(0, 0)
+  await expect(tip).toBeHidden()
+
+  // A click while hover-opened pins it: leaving no longer closes it.
+  await trigger.hover()
+  await expect(tip).toBeVisible()
+  await trigger.click()
+  await page.mouse.move(0, 0)
+  await page.waitForTimeout(400)
+  await expect(tip).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(tip).toBeHidden()
+})
+
 test('a help button does not shift its field out of line', async ({ page }) => {
   const tops = await Promise.all(
     ['starts', 'ends', 'submissions close'].map(async (label) =>

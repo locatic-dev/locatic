@@ -104,7 +104,7 @@ async function getCityName(
 ): Promise<string | null> {
   if (!cityId) return null
   const city = await ctx.db.get(cityId)
-  return city?.name ?? null
+  return city?.displayName ?? null
 }
 
 async function toEventCard(ctx: QueryCtx, event: Doc<'events'>, now: number) {

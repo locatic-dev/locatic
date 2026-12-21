@@ -240,6 +240,15 @@ describe('events', () => {
     return { userId, projectId }
   }
 
+  it('names the event city in full so same-named cities stay distinct', async () => {
+    const cities = await seedCities(t)
+    const event = await createEvent({
+      mode: 'in_person',
+      cityId: cities.bengaluru,
+    })
+    expect(event.cityName).toBe('Bengaluru, Karnataka, India')
+  })
+
   it('requires public work to create an event and unique tags', async () => {
     await seedUser(t, { username: 'newbie' })
     await expect(

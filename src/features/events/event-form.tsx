@@ -468,7 +468,7 @@ export function EventForm({
                     setValues((current) => ({
                       ...current,
                       cityId: city._id,
-                      cityName: city.name,
+                      cityName: city.displayName,
                     }))
                   }}
                   placeholder="search cities"

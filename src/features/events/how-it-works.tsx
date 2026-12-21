@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { PointerEvent, ReactNode } from 'react'
 import {
   Popover,
   PopoverContent,
@@ -67,6 +68,14 @@ function RuleList({ items }: { items: ReactNode[] }) {
 }
 
 /** A "?" button that opens a field's rules. */
+/** How long a hover-opened tip waits before closing, so the pointer can reach it. */
+const HOVER_CLOSE_DELAY_MS = 150
+
+/*
+ * Opens on mouse hover and on click. Hover-opened tips close when the pointer
+ * leaves both the "?" and the tip; clicking pins one open until Escape or an
+ * outside click. Touch and keyboard open it by tapping or Enter, as before.
+ */
 export function HelpTip({
   label,
   items,
@@ -74,15 +83,64 @@ export function HelpTip({
   label: string
   items: ReactNode[]
 }) {
+  const [open, setOpen] = useState(false)
+  const openedByHover = useRef(false)
+  const closeTimer = useRef<number | undefined>(undefined)
+
+  useEffect(() => () => window.clearTimeout(closeTimer.current), [])
+
+  function hoverIn(event: PointerEvent) {
+    if (event.pointerType !== 'mouse') return
+    window.clearTimeout(closeTimer.current)
+    if (!open) {
+      openedByHover.current = true
+      setOpen(true)
+    }
+  }
+
+  function hoverOut(event: PointerEvent) {
+    if (event.pointerType !== 'mouse' || !openedByHover.current) return
+    closeTimer.current = window.setTimeout(() => {
+      openedByHover.current = false
+      setOpen(false)
+    }, HOVER_CLOSE_DELAY_MS)
+  }
+
   return (
-    <Popover>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        window.clearTimeout(closeTimer.current)
+        openedByHover.current = false
+        setOpen(next)
+      }}
+    >
       <PopoverTrigger
         aria-label={`how ${label} works`}
         className="-my-1 inline-flex size-5 shrink-0 items-center justify-center rounded-full text-text-muted transition-colors hover:text-text pointer-coarse:size-11 pointer-coarse:-m-3"
+        onPointerEnter={hoverIn}
+        onPointerLeave={hoverOut}
+        onClick={(event) => {
+          // A click on a hover-opened tip pins it instead of closing it.
+          if (open && openedByHover.current) {
+            event.preventDefault()
+            window.clearTimeout(closeTimer.current)
+            openedByHover.current = false
+          }
+        }}
       >
         <CircleHelp size={14} aria-hidden="true" />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80">
+      <PopoverContent
+        align="start"
+        className="w-80"
+        onPointerEnter={hoverIn}
+        onPointerLeave={hoverOut}
+        // Hovering reads the tip; it should not pull focus from the form.
+        onOpenAutoFocus={(event) => {
+          if (openedByHover.current) event.preventDefault()
+        }}
+      >
         <p className="m-0 mb-2 font-mono text-label text-text-muted">{label}</p>
         <RuleList items={items} />
       </PopoverContent>
