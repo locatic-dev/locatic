@@ -22,7 +22,6 @@ import {
   getViewerOrThrow,
   requireIdentity,
 } from './lib/auth'
-import { buildPostSearchText } from './lib/posts'
 import { canPinProject } from './lib/project_pins'
 import {
   buildProjectCardPreview,
@@ -53,6 +52,7 @@ import {
 } from './lib/activity'
 import { recomputeContributionCountsForUsers } from './lib/project_contributor_sync'
 import { normalizeProjectTopics } from './lib/topics'
+import { syncProjectTopics, writeProjectTags } from './lib/project_topics'
 import {
   buildStatusValidator,
   optionalStringValidator,
@@ -809,6 +809,10 @@ export const updateVisibility = mutation({
       updatedAt: now,
     })
     await cityStats.apply(ctx.db)
+    if (visibilityChanged) {
+      const updated = await ctx.db.get(project._id)
+      if (updated) await syncProjectTopics(ctx.db, updated, { addedAt: now })
+    }
 
     // Activity signal: a project turning visible brings its
     // commits, posts and releases into public work; turning hidden takes them
@@ -928,36 +932,7 @@ export const updateTopics = mutation({
     }
 
     const topics = normalizeProjectTopics(args.topics)
-    const now = Date.now()
-
-    await ctx.db.patch(project._id, {
-      locatic: {
-        ...project.locatic,
-        tags: topics,
-        topicsEditedAt: now,
-      },
-      updatedAt: now,
-    })
-
-    const posts = await ctx.db
-      .query('posts')
-      .withIndex('by_project_deleted_created', (query) =>
-        query.eq('projectId', project._id).eq('deletedAt', null),
-      )
-      .collect()
-
-    await Promise.all(
-      posts.map((post) =>
-        ctx.db.patch(post._id, {
-          projectTopics: topics,
-          searchText: buildPostSearchText({
-            body: post.body,
-            projectFullName: project.github.fullName,
-            topics,
-          }),
-        }),
-      ),
-    )
+    await writeProjectTags(ctx.db, project, topics)
 
     return topics
   },
@@ -1111,6 +1086,8 @@ export const upsertImportedRepositories = internalMutation({
         )
         await ctx.db.patch(existing._id, projectRecord)
         await recomputeProjectPublicActivity(ctx.db, existing._id)
+        const updated = await ctx.db.get(existing._id)
+        if (updated) await syncProjectTopics(ctx.db, updated, { addedAt: now })
         reposUpdated += 1
         continue
       }
@@ -1126,6 +1103,7 @@ export const upsertImportedRepositories = internalMutation({
         continue
       }
       await cityStats.moveProject(ctx.db, project, null, project)
+      await syncProjectTopics(ctx.db, project, { addedAt: now })
 
       const eventId = await ctx.db.insert('activity_events', {
         actorId: owner._id,

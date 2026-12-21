@@ -44,7 +44,7 @@ const MIN_MONTH_LABEL_GAP = 3
 
 export function ContributionGraph({
   cell = 11,
-  gap = 3,
+  gap = 2,
   className,
   weeks,
   totalContributions,
@@ -125,7 +125,8 @@ export function ContributionGraph({
     const month = monthDate.getMonth()
     if (
       month !== lastMonth &&
-      cellData.w - lastLabeledWeek >= MIN_MONTH_LABEL_GAP
+      cellData.w - lastLabeledWeek >= MIN_MONTH_LABEL_GAP &&
+      cellData.w <= 53 - MIN_MONTH_LABEL_GAP
     ) {
       monthLabels.push({
         wi: cellData.w,
@@ -162,8 +163,8 @@ export function ContributionGraph({
     return `${contributionLabel} on ${formattedDate}`
   }
 
-  // Rendered at its intrinsic size (cells never shrink below `cell`); the
-  // wrapper scrolls horizontally when the viewport is narrower than the graph.
+  // Never drawn below its intrinsic size (cells never shrink below `cell`);
+  // the wrapper scrolls horizontally when the column is narrower.
   // It is focusable so keyboard users can scroll it too.
   return (
     <div className="flex min-w-0 flex-col gap-2">
@@ -182,7 +183,8 @@ export function ContributionGraph({
           height={H}
           viewBox={`0 0 ${W} ${H}`}
           role="img"
-          className={cn('block', className)}
+          className={cn('block h-auto w-full', className)}
+          style={{ minWidth: W }}
           aria-label={
             totalContributions != null
               ? `${totalContributions} GitHub contributions in the last year`

@@ -5,8 +5,7 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query'
 import { usePaginatedQuery } from 'convex/react'
-import * as m from 'motion/react-m'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { api } from '../../../convex/_generated/api'
 import type { Id } from '../../../convex/_generated/dataModel'
 import {
@@ -24,7 +23,6 @@ import { PageHeader } from '@/components/app-shell/page-header'
 import { Button } from '@/components/ui/button'
 import { cardSheetClass } from '@/components/ui/card-sheet'
 import { EmptyState } from '@/components/ui/empty-state'
-import { fadeUp, listStagger } from '@/lib/motion'
 import { reportActionError } from '@/lib/action-error'
 import { Bell } from '@/lib/icons'
 import { mapNotifications, type NotificationRecord } from '@/features/contracts'
@@ -95,15 +93,6 @@ function NotificationsPage() {
     status: liveNotifications.status,
   })
   const unreadCount = typeof unreadCountData === 'number' ? unreadCountData : 0
-
-  // Entrance stagger plays once for the first page only; rows added later by
-  // "load more" or a live update render without replaying the entrance.
-  const initialNotificationIdsRef = useRef<Set<string> | null>(null)
-  if (initialNotificationIdsRef.current === null) {
-    initialNotificationIdsRef.current = new Set(
-      notifications.map((notification) => String(notification._id)),
-    )
-  }
 
   const handleMarkAll = async () => {
     if (markingAll) return
@@ -240,35 +229,22 @@ function NotificationsPage() {
           )}
 
           {(notifications.length > 0 || loadingMore) && (
-            <m.div
-              className={cardSheetClass}
-              variants={listStagger}
-              initial="hidden"
-              animate="visible"
-            >
+            <div className={cardSheetClass}>
               {notifications.map((notification) => {
                 const notificationId = String(notification._id)
-                const row = (
-                  <NotificationRow
-                    notification={notification}
-                    isRead={
-                      notification.isRead || localReadIds.has(notificationId)
-                    }
-                    onOpen={() => void handleNotificationClick(notification)}
-                    onPrefetch={() =>
-                      prefetchNotificationDestination(notification)
-                    }
-                  />
-                )
-
-                if (!initialNotificationIdsRef.current?.has(notificationId)) {
-                  return <div key={notificationId}>{row}</div>
-                }
-
                 return (
-                  <m.div key={notificationId} variants={fadeUp}>
-                    {row}
-                  </m.div>
+                  <div key={notificationId}>
+                    <NotificationRow
+                      notification={notification}
+                      isRead={
+                        notification.isRead || localReadIds.has(notificationId)
+                      }
+                      onOpen={() => void handleNotificationClick(notification)}
+                      onPrefetch={() =>
+                        prefetchNotificationDestination(notification)
+                      }
+                    />
+                  </div>
                 )
               })}
               {loadingMore && (
@@ -278,7 +254,7 @@ function NotificationsPage() {
                   ))}
                 </div>
               )}
-            </m.div>
+            </div>
           )}
 
           {canLoadMore && (

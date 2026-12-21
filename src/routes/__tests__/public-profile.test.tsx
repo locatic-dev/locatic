@@ -500,15 +500,16 @@ describe('public profile page', () => {
           ?.textContent,
     )
     expect(sections).toEqual([
-      'pinned',
-      'recent work',
       'github contributions',
+      'all activity',
       'languages',
       'network',
-      'all activity',
     ])
     expect(
-      isBefore(follow, screen.getByRole('heading', { name: 'pinned' })),
+      isBefore(
+        follow,
+        screen.getByRole('heading', { name: 'github contributions' }),
+      ),
     ).toBe(true)
     expect(screen.getByRole('main')).toBeTruthy()
   })
@@ -538,7 +539,7 @@ describe('public profile page', () => {
     await renderProfilePage(buildOverview({ pinnedProjects: [] }))
 
     expect(screen.queryByRole('heading', { name: 'pinned' })).toBeNull()
-    expect(screen.getByRole('heading', { name: 'recent work' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'all activity' })).toBeTruthy()
   })
 
   it('gives visitors a sign-up CTA that returns them to this page', async () => {

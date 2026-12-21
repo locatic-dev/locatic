@@ -46,7 +46,7 @@ function FilterChip({
         type="button"
         onClick={onRemove}
         aria-label={removeLabel}
-        className="-my-1 -mr-1.5 flex size-6 items-center justify-center rounded-md text-text-muted transition-colors hover:text-text pointer-coarse:-my-3 pointer-coarse:-mr-2 pointer-coarse:size-11"
+        className="-my-1 -mr-1.5 flex size-6 shrink-0 items-center justify-center rounded-control text-text-muted transition-colors hover:text-text pointer-coarse:-my-3 pointer-coarse:-mr-2 pointer-coarse:size-11"
       >
         <X size={9} strokeWidth={2} />
       </button>
@@ -240,7 +240,7 @@ export function LanguageQuickPicks({
         const language = normalizeExploreLanguageFilter(name)
         const pressed = filters.language === language
         return (
-          <li key={name}>
+          <li key={name} className="min-w-0 max-w-full">
             <button
               type="button"
               aria-pressed={pressed}
@@ -256,7 +256,7 @@ export function LanguageQuickPicks({
               )}
             >
               <LangDot lang={name} />
-              {name}
+              <span className="min-w-0 truncate">{name}</span>
             </button>
           </li>
         )

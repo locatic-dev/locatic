@@ -22,6 +22,7 @@ import {
   LEGAL_LAST_UPDATED,
   PRIVACY_LAST_UPDATED,
 } from '@/features/legal/legal-dates'
+import { EventFormFixture } from './event-form-fixture'
 import { InboxFixture, RecoveryFixture } from './lifecycle-inbox-fixtures'
 import {
   ResponsiveInboxFixture,
@@ -146,6 +147,11 @@ const responsiveInbox = createRoute({
   path: '/responsive-inbox',
   component: ResponsiveInboxFixture,
 })
+const eventForm = createRoute({
+  getParentRoute: () => root,
+  path: '/event-form',
+  component: EventFormFixture,
+})
 const router = createRouter({
   routeTree: root.addChildren([
     settings,
@@ -155,6 +161,7 @@ const router = createRouter({
     recovery,
     visualInbox,
     responsiveInbox,
+    eventForm,
   ]),
   context: { auth: { isAuthenticated: false } },
 })

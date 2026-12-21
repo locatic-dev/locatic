@@ -52,6 +52,7 @@ export function toProjectCardData(
     commentsCount: project.commentsCount,
     postsCount: project.postsCount,
     topics: project.topics,
+    event: project.event,
     authorName: project.authorName,
     authorHandle: project.authorHandle,
     authorAvatarUrl: project.authorAvatarUrl,

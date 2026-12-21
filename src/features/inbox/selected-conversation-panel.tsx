@@ -8,7 +8,6 @@ import {
   useRef,
   useState,
 } from 'react'
-import * as m from 'motion/react-m'
 import { api } from '../../../convex/_generated/api'
 import { useMarkConversationRead, useSendMessage } from './mutations'
 import type { InboxConversation } from './navigation'
@@ -18,7 +17,6 @@ import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Inbox } from '@/lib/icons'
-import { fadeUp } from '@/lib/motion'
 import { relativeTime } from '@/lib/time'
 import { getActionErrorMessage } from '@/lib/action-error'
 
@@ -198,7 +196,7 @@ export function SelectedConversationView({
     <div className="flex min-h-0 flex-1 flex-col">
       {/* Wraps on phones: the request status takes its own line so the name
           keeps its width and the composer stays above the tab bar. */}
-      <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-[var(--lx-gutter)] py-1">
+      <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-(--lx-gutter) py-1">
         <Button
           variant="ghost"
           size="touch"
@@ -220,7 +218,7 @@ export function SelectedConversationView({
             avatarUrl={selectedConversation.otherUser?.avatarUrl ?? undefined}
             size={32}
           />
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="truncate font-sans text-label font-medium text-text">
               {otherDisplayName}
             </div>
@@ -243,7 +241,7 @@ export function SelectedConversationView({
         onScroll={() => {
           shouldStickToBottomRef.current = isNearBottom()
         }}
-        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-[var(--lx-gutter)] pt-4 pb-8"
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-(--lx-gutter) pt-4 pb-8"
       >
         {messagesPage.status === 'LoadingFirstPage' && (
           <div className="flex flex-col gap-3">
@@ -273,12 +271,9 @@ export function SelectedConversationView({
         {messages.map((message) => {
           const isMe = viewerId === String(message.senderId)
           return (
-            <m.div
+            <div
               key={String(message._id)}
-              variants={fadeUp}
-              initial="hidden"
-              animate="visible"
-              className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}
+              className={`flex min-w-0 ${isMe ? 'justify-end' : 'justify-start'}`}
             >
               <div
                 className={`max-w-[min(100%,36rem)] rounded-card px-3.5 py-2.5 ${
@@ -287,14 +282,14 @@ export function SelectedConversationView({
                     : 'border border-line bg-surface text-text'
                 }`}
               >
-                <div className="whitespace-pre-wrap font-sans text-body leading-6">
+                <div className="whitespace-pre-wrap font-sans text-body leading-6 wrap-anywhere">
                   {message.content}
                 </div>
                 <div className="mt-1.5 font-mono text-meta text-text-muted">
                   {relativeTime(message.createdAt)}
                 </div>
               </div>
-            </m.div>
+            </div>
           )
         })}
         <div ref={messagesEndRef} aria-hidden="true" />

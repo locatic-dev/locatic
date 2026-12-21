@@ -127,6 +127,22 @@ describe('ProjectCard', () => {
     expect(stops[0]?.getAttribute('data-card-cover')).not.toBeNull()
   })
 
+  it('links to the event the project was submitted to', () => {
+    render(
+      <ProjectCard
+        project={{
+          ...project,
+          event: { slug: 'build-weekend', name: 'Build weekend' },
+        }}
+        projectLink={{ owner: 'locatic', repo: 'app' }}
+        showActions={false}
+      />,
+    )
+    const link = screen.getByRole('link', { name: /Build weekend/ })
+    expect(link.textContent).toBe('submitted to Build weekend')
+    expect(link.getAttribute('href')).toBe('/e/$slug')
+  })
+
   it('still offers a comment action when a project has no comments', () => {
     const onComment = vi.fn()
     render(

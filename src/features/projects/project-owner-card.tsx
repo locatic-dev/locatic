@@ -145,9 +145,9 @@ export function ProjectOwnerCard({
   }
 
   return (
-    <div className="rounded-card border border-line p-4.5">
+    <div className="min-w-0 rounded-card border border-line p-4.5">
       <p className="m-0 mb-3 text-eyebrow text-text-muted">builder</p>
-      <div className="mb-3.5 flex w-full items-center gap-2">
+      <div className="mb-3.5 flex w-full min-w-0 items-center gap-2">
         <Link
           to="/u/$username"
           params={{ username: detail.owner.githubUsername }}
@@ -171,7 +171,7 @@ export function ProjectOwnerCard({
         </Link>
       </div>
 
-      <div className="mb-3.5 flex flex-wrap gap-2.5">
+      <div className="mb-3.5 flex min-w-0 flex-wrap gap-2.5">
         <StatusPill status={detail.owner.buildStatus} size="md" />
         {ownerCityLabel && (
           <CityPill
@@ -262,7 +262,7 @@ export function ProjectOwnerCard({
       <SocialLinks
         githubUsername={detail.owner.githubUsername}
         links={detail.owner.socialLinks}
-        className="mt-1"
+        className="mt-1 -ml-2"
       />
     </div>
   )

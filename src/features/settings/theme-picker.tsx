@@ -50,7 +50,7 @@ export function ThemePicker() {
                 htmlFor={inputId}
                 className={`inline-flex min-h-11 cursor-pointer items-center gap-2.5 rounded-control border px-3.5 py-2.5 text-label transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus ${
                   selected
-                    ? 'border-brand bg-brand-quiet text-text'
+                    ? 'border-brand bg-selected text-text'
                     : 'border-line bg-surface text-text-muted hover:border-line-strong hover:text-text'
                 }`}
               >

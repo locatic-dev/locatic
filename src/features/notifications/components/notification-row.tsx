@@ -43,7 +43,7 @@ export function NotificationRow({
 }) {
   return (
     <button
-      className="flex w-full items-start gap-3 px-3 py-3 text-left transition-colors active:scale-[0.99] hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset"
+      className="flex w-full items-start gap-3 px-3 py-3 text-left transition-colors active:scale-[0.99] motion-reduce:active:scale-100 hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset"
       onClick={onOpen}
       onFocus={onPrefetch}
       onPointerEnter={onPrefetch}

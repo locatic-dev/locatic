@@ -88,7 +88,7 @@ export function MobileTabBar({
             preload={false}
             aria-current={isActive ? 'page' : undefined}
             aria-label={unreadNavLabel(item.label, unreadCount)}
-            className="relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-md px-1.5 py-1.5 no-underline transition-transform duration-[140ms] ease-out active:scale-[0.97]"
+            className="relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-control px-1.5 py-1.5 no-underline transition-transform duration-[140ms] ease-out active:scale-[0.97] motion-reduce:active:scale-100"
           >
             {isActive && (
               <m.div

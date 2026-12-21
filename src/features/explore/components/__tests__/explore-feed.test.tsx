@@ -241,7 +241,7 @@ function renderFeed(
 }
 
 describe('ExploreFeed', () => {
-  it('keeps appended project rows static after dismissing a first-page row', () => {
+  it('keeps project rows static after dismissing a row', () => {
     const paginatedItems = Array.from({ length: 21 }, (_, index) => ({
       ...project,
       projectId: `project_${index + 1}` as Id<'projects'>,
@@ -278,48 +278,16 @@ describe('ExploreFeed', () => {
     ).toBeNull()
   })
 
-  it('keeps post-search pagination static but animates a fresh result set', () => {
-    const postsSearch = (ids: string[], body: string) =>
-      ({
-        mode: 'posts',
-        source: 'search',
-        query: 'react',
+  it('renders result rows without an entrance animation', () => {
+    renderFeed(
+      projectsBrowse({
         status: 'ready',
-        more: 'available',
-        items: ids.map((id, index) => ({
-          ...post,
-          _id: id as Id<'posts'>,
-          body: `${body} ${index + 1}`,
-        })) as [typeof post],
-      }) satisfies ExploreFeedState
-    const ids = (prefix: string, count: number) =>
-      Array.from({ length: count }, (_, index) => `${prefix}${index + 1}`)
-    const { props, rerender } = renderFeed(
-      postsSearch(ids('post_', 10), 'Post'),
+        items: [project],
+        more: 'none',
+      }),
     )
 
-    const getPostRow = (body: string) =>
-      screen.getByText(body).closest('.lx-card')?.parentElement
-
-    expect(getPostRow('Post 1')?.getAttribute('data-motion-row')).toBe('true')
-
-    rerender(
-      <ExploreFeed {...props} state={postsSearch(ids('post_', 30), 'Post')} />,
-    )
-
-    expect(getPostRow('Post 11')?.getAttribute('data-motion-row')).toBeNull()
-
-    rerender(
-      <ExploreFeed
-        {...props}
-        entranceKey='["posts","global",[],"new query"]'
-        state={postsSearch(ids('new_post_', 10), 'Fresh post')}
-      />,
-    )
-
-    expect(getPostRow('Fresh post 1')?.getAttribute('data-motion-row')).toBe(
-      'true',
-    )
+    expect(document.querySelector('[data-motion-row]')).toBeNull()
   })
 
   it('renders frameless project rows with the header author placement', () => {

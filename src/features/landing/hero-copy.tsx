@@ -6,12 +6,12 @@ import { getFreshExploreSearch } from '@/features/explore/state'
 // CSS entrances without waiting for hydration.
 export function HeroCopy() {
   return (
-    <div>
+    <div className="min-w-0">
       <p className="lx-hero-up m-0 text-eyebrow text-place [--hero-step:0]">
         {'// for builders who ship'}
       </p>
 
-      <h1 className="mt-5 mb-0 text-hero text-text">
+      <h1 className="mt-5 mb-0 text-hero text-balance text-text">
         github, with a <span className="text-brand">map.</span>
       </h1>
 

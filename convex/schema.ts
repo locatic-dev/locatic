@@ -46,6 +46,10 @@ import {
   emailCategoryValidator,
   emailPreferenceSourceValidator,
   emailSendStatusValidator,
+  eventKindValidator,
+  eventLateSubmissionsValidator,
+  eventLinkValidator,
+  eventModeValidator,
 } from './lib/validators'
 
 export default defineSchema({
@@ -533,6 +537,94 @@ export default defineSchema({
       'contributorStats.syncCadence',
       'contributorStats.lastSyncedAt',
     ]),
+
+  project_topics: defineTable({
+    projectId: v.id('projects'),
+    ownerId: v.id('users'),
+    topic: v.string(),
+    addedAt: v.number(),
+  })
+    .index('by_project', ['projectId', 'topic'])
+    .index('by_topic_added', ['topic', 'addedAt'])
+    .index('by_added', ['addedAt']),
+
+  topics: defineTable({
+    topic: v.string(),
+    projectCount: v.number(),
+    lastUsedAt: v.number(),
+    recentCount: v.number(),
+    trendScore: v.number(),
+  })
+    .index('by_topic', ['topic'])
+    .index('by_trend', ['trendScore'])
+    .index('by_count', ['projectCount']),
+
+  events: defineTable({
+    slug: v.string(),
+    name: v.string(),
+    description: v.string(),
+    tag: v.string(),
+    kind: eventKindValidator,
+    mode: eventModeValidator,
+    cityId: cityReferenceValidator,
+    startsAt: v.number(),
+    endsAt: v.number(),
+    submissionDeadline: v.number(),
+    lateSubmissions: eventLateSubmissionsValidator,
+    links: v.array(eventLinkValidator),
+    createdBy: v.id('users'),
+    submissionCount: v.number(),
+    submitterCount: v.number(),
+    participantCount: v.number(),
+    activeParticipantCount: v.number(),
+    reportCount: v.optional(v.number()),
+    hiddenAt: v.optional(optionalTimestampValidator),
+    isListed: v.boolean(),
+    listedAt: optionalTimestampValidator,
+    deletedAt: optionalTimestampValidator,
+    retainedAt: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index('by_slug', ['slug'])
+    .index('by_tag', ['tag'])
+    .index('by_created_by', ['createdBy'])
+    .index('by_listed_ends', ['isListed', 'endsAt'])
+    .index('by_listed_starts', ['isListed', 'startsAt'])
+    .index('by_retained_deadline', ['retainedAt', 'submissionDeadline']),
+
+  event_organizers: defineTable({
+    eventId: v.id('events'),
+    userId: v.id('users'),
+    addedAt: v.number(),
+  })
+    .index('by_event', ['eventId', 'addedAt'])
+    .index('by_event_user', ['eventId', 'userId'])
+    .index('by_user', ['userId']),
+
+  event_participants: defineTable({
+    eventId: v.id('events'),
+    userId: v.id('users'),
+    joinedAt: v.number(),
+    hasPublicWork: v.boolean(),
+  })
+    .index('by_event_joined', ['eventId', 'joinedAt'])
+    .index('by_event_user', ['eventId', 'userId'])
+    .index('by_user', ['userId']),
+
+  event_submissions: defineTable({
+    eventId: v.id('events'),
+    projectId: v.id('projects'),
+    submittedBy: v.id('users'),
+    submittedAt: v.number(),
+    commitSha: optionalStringValidator,
+    isLate: v.boolean(),
+  })
+    .index('by_event_submitted', ['eventId', 'submittedAt'])
+    .index('by_event_project', ['eventId', 'projectId'])
+    .index('by_event_submitter', ['eventId', 'submittedBy'])
+    .index('by_project', ['projectId'])
+    .index('by_submitter', ['submittedBy']),
 
   project_contributors: defineTable({
     projectId: v.id('projects'),

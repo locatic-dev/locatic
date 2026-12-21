@@ -2,6 +2,8 @@ import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
 import { createCityStatsChanges } from './cityStats'
 import { buildProjectExploreOwner } from './snapshots'
+import { removeProjectTopics } from './project_topics'
+import { deleteSubmission, patchEventCounts } from './events'
 import {
   getNextCommentReactionState,
   getNextPostReactionCounts,
@@ -362,6 +364,14 @@ export function createPurgeVisitors(ctx: MutationCtx, user: Doc<'users'>) {
           exploreOwner: buildProjectExploreOwner(user, false),
         })
         await cityStats.apply(ctx.db)
+        await removeProjectTopics(ctx.db, row._id)
+        const submissions = await ctx.db
+          .query('event_submissions')
+          .withIndex('by_project', (q) => q.eq('projectId', row._id))
+          .take(100)
+        for (const submission of submissions) {
+          await deleteSubmission(ctx, submission, Date.now())
+        }
         await ctx.db.delete(row._id)
       } else if (
         row.topContributorsSnapshot.some((item) => item.userId === userId)
@@ -370,6 +380,47 @@ export function createPurgeVisitors(ctx: MutationCtx, user: Doc<'users'>) {
           topContributorsSnapshot: row.topContributorsSnapshot.filter(
             (item) => item.userId !== userId,
           ),
+        })
+      }
+    },
+    event_participants: async (row: Doc<'event_participants'>) => {
+      if (row.userId !== userId) return
+      await ctx.db.delete(row._id)
+      const event = await ctx.db.get(row.eventId)
+      if (event) {
+        await patchEventCounts(
+          ctx,
+          event,
+          {
+            participantCount: Math.max(0, event.participantCount - 1),
+            activeParticipantCount: Math.max(
+              0,
+              event.activeParticipantCount - (row.hasPublicWork ? 1 : 0),
+            ),
+          },
+          Date.now(),
+        )
+      }
+    },
+    event_submissions: async (row: Doc<'event_submissions'>) => {
+      if (row.submittedBy !== userId) return
+      await deleteSubmission(ctx, row, Date.now())
+    },
+    event_organizers: async (row: Doc<'event_organizers'>) => {
+      if (row.userId !== userId) return
+      await ctx.db.delete(row._id)
+      const remaining = await ctx.db
+        .query('event_organizers')
+        .withIndex('by_event', (q) => q.eq('eventId', row.eventId))
+        .first()
+      const event = await ctx.db.get(row.eventId)
+      if (!remaining && event && event.deletedAt === null) {
+        await ctx.db.patch(event._id, {
+          description: '',
+          links: [],
+          isListed: false,
+          deletedAt: Date.now(),
+          updatedAt: Date.now(),
         })
       }
     },

@@ -54,7 +54,8 @@ export function StatusPill({
       className={[
         'inline-flex max-w-full items-center gap-[5px] rounded-control border font-mono leading-none',
         size === 'sm'
-          ? 'min-h-[22px] px-[7px] py-1 text-meta'
+          ? // Fits a meta text line, so an inline pill never makes its row taller.
+            'min-h-[18px] px-1.5 py-0.5 text-meta'
           : 'min-h-7 px-[9px] py-[5px] text-label',
         className,
       ]

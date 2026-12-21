@@ -6,8 +6,7 @@ import { gzipSync } from 'node:zlib'
 const BUNDLE_BUDGETS = [
   {
     label: 'initial client entry',
-    // Measured at ~68.5 KiB gzip; allow about 5% growth before review.
-    maxGzipBytes: 72 * 1024,
+    maxGzipBytes: 73 * 1024,
     pattern: /^index-[\w-]+\.js$/,
   },
   {

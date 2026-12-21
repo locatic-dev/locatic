@@ -44,7 +44,17 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
   useQuery: (options: { queryKey: unknown[] }) =>
     String(options.queryKey[1]).includes('publicProfileOverview')
       ? { data: mocks.showcase, isLoading: false }
-      : { data: undefined, isLoading: false },
+      : String(options.queryKey[1]).includes('privateProfileProjects')
+        ? {
+            data: (
+              mocks.showcase as
+                | { pinnedProjects?: unknown[]; recentProjects?: unknown[] }
+                | null
+                | undefined
+            )?.pinnedProjects,
+            isLoading: false,
+          }
+        : { data: undefined, isLoading: false },
   useSuspenseQuery: () => ({ data: privateOverview }),
 }))
 
@@ -195,21 +205,18 @@ describe('own profile page', () => {
           ?.textContent,
     )
     expect(sections).toEqual([
-      'pinned',
-      'recent work',
       'github contributions',
+      'all activity',
       'languages',
       'network',
-      'all activity',
     ])
   })
 
-  it('prompts the owner to pin when nothing is pinned', async () => {
+  it('shows the repository manager CTA in the projects tab when nothing is pinned', async () => {
     await renderOwnProfile([])
 
-    expect(screen.getByRole('heading', { name: 'pinned' })).toBeTruthy()
     expect(
-      screen.getByText('pin up to three projects so visitors see them first.'),
+      screen.getByRole('button', { name: 'manage repositories' }),
     ).toBeTruthy()
   })
 
@@ -252,9 +259,9 @@ describe('own profile page', () => {
 
   it('lets the owner retry a failed GitHub refresh from their project card', async () => {
     mocks.refreshProjectMetadata.mockResolvedValueOnce(null)
-    await renderOwnProfile(
-      [],
-      [
+    mocks.showcase = {
+      ...showcase([]),
+      pinnedProjects: [
         {
           ...project('atlas'),
           syncStatus: {
@@ -265,6 +272,13 @@ describe('own profile page', () => {
           },
         } as ReturnType<typeof project>,
       ],
+    }
+    const { Route } = await import('@/routes/_app/profile')
+    const ProfilePage = Route.options.component as () => ReactNode
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ProfilePage />
+      </QueryClientProvider>,
     )
 
     expect(

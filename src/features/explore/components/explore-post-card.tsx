@@ -96,7 +96,7 @@ export function ExplorePostCard({
           </button>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-2 px-5 pb-2">
+      <div className="flex flex-wrap items-center gap-2 px-5 pb-4">
         <ReactionBar
           className="min-w-0 flex-1"
           disabled={Boolean(visitor)}
@@ -109,7 +109,7 @@ export function ExplorePostCard({
           <SignInLink
             label="Sign in to react to this post"
             redirect={visitor.signInRedirect}
-            variant="ghost"
+            appearance="text"
           >
             sign in to react
           </SignInLink>
