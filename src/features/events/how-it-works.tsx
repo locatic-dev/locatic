@@ -1,72 +1,104 @@
 import type { ReactNode } from 'react'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
 import { TagLink } from '@/components/ui/tag-link'
 import { normalizeTag } from '@/features/tags/tag'
-import { formatEventTime } from './format'
+import { CircleHelp } from '@/lib/icons'
 
-/**
- * Plain-language rules for an event: taking part, tagging, late entries,
- * recorded commits and discovery. Shown on the event page and under the
- * event form (with the draft's values), so builders and organizers read the
- * same rules. Keep it in step with `convex/events.ts` and
- * `convex/lib/events.ts`.
+/*
+ * Plain-language event rules, shared by the event form and the event page.
+ * Field-specific rules sit in a "?" next to the field; only rules with no
+ * field of their own (taking part, discovery) get the section below. Keep
+ * them in step with `convex/events.ts` and `convex/lib/events.ts`.
  */
-export function EventHowItWorks({
-  id,
-  tag,
-  lateSubmissions,
-  submissionDeadline,
-}: {
-  id: string
-  tag: string
-  lateSubmissions: 'allow' | 'block'
-  submissionDeadline: number
-}) {
+
+/** The event tag as a link, or plain "the tag" while the draft has none. */
+function TagText({ tag }: { tag: string }) {
   const normalized = normalizeTag(tag)
-  const tagText: ReactNode = normalized ? (
+  return normalized ? (
     <TagLink tag={normalized} className="font-mono text-label text-text" />
   ) : (
-    <span className="font-mono text-text">the event tag</span>
+    <>the tag</>
   )
-  const deadline = Number.isFinite(submissionDeadline)
-    ? formatEventTime(submissionDeadline)
-    : 'the deadline'
+}
 
+export function tagRules(tag: string): ReactNode[] {
+  const tagText = <TagText tag={tag} />
+  return [
+    <>submitting adds {tagText} to the project, on by default</>,
+    'existing tags stay; owners add or remove more on the project page',
+    'projects that already have 20 tags skip it, with a notice',
+    'withdrawing a submission keeps the tag on the project',
+    'its tag page lists every public project with it and links back here',
+  ]
+}
+
+export const submissionRules: ReactNode[] = [
+  'submissions open when the event starts',
+  'up to 3 of your own visible projects per builder',
+  'each submission records the latest commit at submit time',
+  'the gallery links that commit to a diff against the newest code',
+]
+
+export function lateRules(
+  tag: string,
+  lateSubmissions: 'allow' | 'block',
+): ReactNode[] {
+  return lateSubmissions === 'allow'
+    ? [
+        'entries after the deadline are accepted with a late badge',
+        <>late entries still get {<TagText tag={tag} />}</>,
+        'the badge comes from submit time and never changes',
+      ]
+    : ['submissions close at the deadline; nothing late is accepted']
+}
+
+function RuleList({ items }: { items: ReactNode[] }) {
+  return (
+    <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-body text-text marker:text-text-muted">
+      {items.map((item, index) => (
+        <li key={index}>{item}</li>
+      ))}
+    </ul>
+  )
+}
+
+/** A "?" button that opens a field's rules. */
+export function HelpTip({
+  label,
+  items,
+}: {
+  label: string
+  items: ReactNode[]
+}) {
+  return (
+    <Popover>
+      <PopoverTrigger
+        aria-label={`how ${label} works`}
+        className="-my-1 inline-flex size-5 shrink-0 items-center justify-center rounded-full text-text-muted transition-colors hover:text-text pointer-coarse:size-11 pointer-coarse:-m-3"
+      >
+        <CircleHelp size={14} aria-hidden="true" />
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-80">
+        <p className="m-0 mb-2 font-mono text-label text-text-muted">{label}</p>
+        <RuleList items={items} />
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+/** The rules with no field of their own: taking part and discovery. */
+export function EventHowItWorks({ id }: { id: string }) {
   const groups: Array<{ title: string; items: ReactNode[] }> = [
     {
       title: 'taking part',
       items: [
         'join to appear under builders; submitting joins you too',
-        'submissions open when the event starts',
-        'up to 3 of your own visible projects per builder',
+        'visitors see only builders with public profiles',
         'withdraw your submissions before leaving',
-      ],
-    },
-    {
-      title: 'tags',
-      items: [
-        <>submitting adds {tagText} to the project, on by default</>,
-        'existing tags stay; add or remove more from the project page',
-        <>projects with 20 tags already skip {tagText}, with a notice</>,
-        <>withdrawing keeps {tagText} on the project</>,
-      ],
-    },
-    {
-      title: 'late entries',
-      items: [
-        <>on time until {deadline}</>,
-        lateSubmissions === 'allow' ? (
-          <>after that, entries get a late badge and still get {tagText}</>
-        ) : (
-          'after that, submissions close'
-        ),
-      ],
-    },
-    {
-      title: 'commits',
-      items: [
-        'each submission records the latest commit at submit time',
-        'the gallery links it to a diff against the newest code',
-        'later pushes, even after the deadline, show in that diff',
       ],
     },
     {
@@ -74,12 +106,9 @@ export function EventHowItWorks({
       items: [
         'shareable by link from the start',
         'listed in events and explore after 3 submitters or 5 active builders',
-        <>
-          the {tagText} page lists every public project with the tag and links
-          here
-        </>,
-        <>project cards in feeds, profiles and city pages show {tagText}</>,
-        'explore search, topic filter and trending tags all include it',
+        'explore shows events on now, starting within 14 days, or ended within 14 days',
+        'tagged project cards in feeds, profiles and city pages link to the tag page',
+        'explore search, topic filter and trending tags include the tag',
         'every builder and gallery card links to a profile',
       ],
     },
@@ -98,11 +127,7 @@ export function EventHowItWorks({
           <h3 className="m-0 font-mono text-label text-text-muted">
             {group.title}
           </h3>
-          <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-body text-text marker:text-text-muted">
-            {group.items.map((item, index) => (
-              <li key={index}>{item}</li>
-            ))}
-          </ul>
+          <RuleList items={group.items} />
         </div>
       ))}
     </section>

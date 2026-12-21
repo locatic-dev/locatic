@@ -40,7 +40,13 @@ import {
   formatEventDates,
   formatEventTime,
 } from './format'
-import { EventHowItWorks } from './how-it-works'
+import {
+  EventHowItWorks,
+  HelpTip,
+  lateRules,
+  submissionRules,
+  tagRules,
+} from './how-it-works'
 import {
   EVENT_GALLERY_PAGE_SIZE,
   eventParticipantsQueryOptions,
@@ -469,12 +475,22 @@ export function EventPageView({
             <CalendarDays size={13} aria-hidden="true" />
             {formatEventDates(event.startsAt, event.endsAt)}
           </span>
-          <TagLink tag={event.tag} className="font-mono" />
+          <span className="inline-flex items-center gap-1">
+            <TagLink tag={event.tag} className="font-mono" />
+            <HelpTip label="the tag" items={tagRules(event.tag)} />
+          </span>
           <span>{describeEventCounts(event)}</span>
         </p>
-        <p className="m-0 font-mono text-meta text-text-muted">
+        <p className="m-0 flex flex-wrap items-center gap-1 font-mono text-meta text-text-muted">
           submissions close {formatEventTime(event.submissionDeadline)}
           {event.lateSubmissions === 'allow' ? ' · late entries marked' : ''}
+          <HelpTip
+            label="submissions"
+            items={[
+              ...submissionRules,
+              ...lateRules(event.tag, event.lateSubmissions),
+            ]}
+          />
         </p>
         {!event.isListed && !event.isHidden && (
           <p className="m-0 text-meta text-text-muted">
@@ -503,12 +519,7 @@ export function EventPageView({
       <Gallery event={event} />
       <Participants event={event} />
 
-      <EventHowItWorks
-        id="event-how-it-works"
-        tag={event.tag}
-        lateSubmissions={event.lateSubmissions}
-        submissionDeadline={event.submissionDeadline}
-      />
+      <EventHowItWorks id="event-how-it-works" />
 
       {event.viewer && (
         <SubmitProjectDialog

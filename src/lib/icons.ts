@@ -55,6 +55,7 @@ export {
   Download,
   Upload,
   Info,
+  CircleHelp,
   Circle,
   CheckCircle2,
   XCircle,

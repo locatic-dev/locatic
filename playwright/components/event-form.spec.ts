@@ -79,22 +79,61 @@ test('links accept any https site and default their label to its host', async ({
   ])
 })
 
-test('how it works follows the draft tag and late policy', async ({ page }) => {
+test('field help sits next to its field and follows the draft', async ({
+  page,
+}) => {
+  // Empty draft tag: plain words, never a placeholder chip.
+  await page.getByRole('button', { name: 'how tag works' }).click()
+  const tagHelp = page.getByRole('dialog')
+  await expect(tagHelp).toContainText('submitting adds the tag to the project')
+  await page.keyboard.press('Escape')
+  await expect(tagHelp).toBeHidden()
+
+  await page.getByLabel('tag', { exact: true }).fill('BuildWeekend 26')
+  await page.getByRole('button', { name: 'how tag works' }).click()
+  await expect(
+    page.getByRole('dialog').getByRole('link', { name: '#buildweekend-26' }),
+  ).toHaveAttribute('href', '/t/buildweekend-26')
+  await page.screenshot({ path: test.info().outputPath('tag-help.png') })
+  await page.keyboard.press('Escape')
+
+  await page
+    .getByRole('button', { name: 'how submissions close works' })
+    .click()
+  await expect(page.getByRole('dialog')).toContainText(
+    'each submission records the latest commit at submit time',
+  )
+  await page.keyboard.press('Escape')
+
+  const lateHelp = page.getByRole('button', {
+    name: 'how late submissions works',
+  })
+  await lateHelp.click()
+  await expect(page.getByRole('dialog')).toContainText('late badge')
+  await page.keyboard.press('Escape')
+  await page.getByRole('switch', { name: 'accept late submissions' }).click()
+  await lateHelp.click()
+  await expect(page.getByRole('dialog')).toContainText(
+    'submissions close at the deadline',
+  )
+  await page.keyboard.press('Escape')
+
+  // Only rules without a field of their own stay below the form.
   const rules = page.getByRole('region', { name: 'how it works' })
   await expect(rules.getByRole('heading', { level: 3 })).toHaveText([
     'taking part',
-    'tags',
-    'late entries',
-    'commits',
     'discovery',
   ])
-  await expect(rules.getByText('the event tag').first()).toBeVisible()
-  await page.getByLabel('tag', { exact: true }).fill('BuildWeekend 26')
-  await expect(
-    rules.getByRole('link', { name: '#buildweekend-26' }).first(),
-  ).toHaveAttribute('href', '/t/buildweekend-26')
-  await expect(rules.getByText(/entries get a late badge/)).toBeVisible()
-  await page.getByRole('switch', { name: /accept late submissions/ }).click()
-  await expect(rules.getByText('after that, submissions close')).toBeVisible()
   await rules.screenshot({ path: test.info().outputPath('how-it-works.png') })
+})
+
+test('a help button does not shift its field out of line', async ({ page }) => {
+  const tops = await Promise.all(
+    ['starts', 'ends', 'submissions close'].map(async (label) =>
+      Math.round(
+        (await page.getByLabel(label, { exact: true }).boundingBox())!.y,
+      ),
+    ),
+  )
+  expect(new Set(tops).size).toBe(1)
 })

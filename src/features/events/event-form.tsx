@@ -28,7 +28,13 @@ import {
   type EventKind,
   type EventMode,
 } from './format'
-import { EventHowItWorks } from './how-it-works'
+import {
+  EventHowItWorks,
+  HelpTip,
+  lateRules,
+  submissionRules,
+  tagRules,
+} from './how-it-works'
 import { tagAvailabilityQueryOptions } from './queries'
 
 const labelClass = 'mb-1.5 block font-mono text-label text-text-muted'
@@ -112,18 +118,33 @@ function Field({
   id,
   label,
   hint,
+  help,
   children,
 }: {
   id: string
   label: string
   hint?: ReactNode
+  /** A "?" with the rules this field controls. */
+  help?: ReactNode[]
   children: ReactNode
 }) {
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className={labelClass}>
-        {label}
-      </label>
+      {help ? (
+        <div className="mb-1.5 flex items-center gap-1.5">
+          <label
+            htmlFor={id}
+            className="block font-mono text-label text-text-muted"
+          >
+            {label}
+          </label>
+          <HelpTip label={label} items={help} />
+        </div>
+      ) : (
+        <label htmlFor={id} className={labelClass}>
+          {label}
+        </label>
+      )}
       {children}
       {hint && <p className={hintClass}>{hint}</p>}
     </div>
@@ -196,11 +217,13 @@ function DateTimeField({
   id,
   label,
   value,
+  help,
   onChange,
 }: {
   id: string
   label: string
   value: number
+  help?: ReactNode[]
   onChange: (value: number) => void
 }) {
   const inputRef = useRef<HTMLInputElement>(null)
@@ -223,7 +246,7 @@ function DateTimeField({
   }
 
   return (
-    <Field id={id} label={label}>
+    <Field id={id} label={label} help={help}>
       <div className="flex items-center gap-1">
         <div className="relative min-w-0 flex-1">
           <Input
@@ -338,6 +361,7 @@ export function EventForm({
         <Field
           id={id('tag')}
           label="tag"
+          help={tagRules(values.tag)}
           hint={
             tagLocked ? (
               'the tag is fixed once projects are submitted.'
@@ -470,19 +494,29 @@ export function EventForm({
             id={id('deadline')}
             label="submissions close"
             value={values.submissionDeadline}
+            help={submissionRules}
             onChange={(value) => set('submissionDeadline', value)}
           />
         </div>
 
         <div className="flex items-center justify-between gap-3">
-          <label htmlFor={id('late')} className="flex min-w-0 flex-col">
-            <span className="text-body text-text">accept late submissions</span>
-            <span className="text-meta text-text-muted">
+          <div className="flex min-w-0 flex-col">
+            <div className="flex items-center gap-1.5">
+              <label htmlFor={id('late')} className="text-body text-text">
+                accept late submissions
+              </label>
+              <HelpTip
+                label="late submissions"
+                items={lateRules(values.tag, values.lateSubmissions)}
+              />
+            </div>
+            <span id={id('late-hint')} className="text-meta text-text-muted">
               late entries get a &quot;late&quot; badge in the gallery
             </span>
-          </label>
+          </div>
           <Switch
             id={id('late')}
+            aria-describedby={id('late-hint')}
             checked={values.lateSubmissions === 'allow'}
             onCheckedChange={(checked) =>
               set('lateSubmissions', checked ? 'allow' : 'block')
@@ -589,12 +623,7 @@ export function EventForm({
           {footer}
         </div>
       </form>
-      <EventHowItWorks
-        id={id('how-it-works')}
-        tag={values.tag}
-        lateSubmissions={values.lateSubmissions}
-        submissionDeadline={values.submissionDeadline}
-      />
+      <EventHowItWorks id={id('how-it-works')} />
     </div>
   )
 }
