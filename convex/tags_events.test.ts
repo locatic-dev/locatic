@@ -249,6 +249,41 @@ describe('events', () => {
     expect(event.cityName).toBe('Bengaluru, Karnataka, India')
   })
 
+  it('adds co-organizers picked while creating the event', async () => {
+    await seedUser(t, { username: 'alice', cityId: null })
+    await seedUser(t, { username: 'bob', cityId: null })
+    const event = await createEvent({
+      // Duplicates, a leading @ and the creator are all fine.
+      coOrganizerUsernames: ['alice', '@bob', 'alice', 'org'],
+    })
+    expect(event.organizers.map((person) => person.username).sort()).toEqual([
+      'alice',
+      'bob',
+      'org',
+    ])
+  })
+
+  it('rejects co-organizers past the limit or no longer on locatic', async () => {
+    const extras = ['a1', 'a2', 'a3', 'a4', 'a5']
+    const ids = await Promise.all(
+      extras.map((username) => seedUser(t, { username, cityId: null })),
+    )
+    await expect(createEvent({ coOrganizerUsernames: extras })).rejects.toThrow(
+      /at most 5 organizers/,
+    )
+    await expect(
+      createEvent({ coOrganizerUsernames: ['nobody-here'] }),
+    ).rejects.toThrow(/No Locatic builder named @nobody-here/)
+
+    await purgeFixtureAccount(t, ids[0])
+    await expect(createEvent({ coOrganizerUsernames: ['a1'] })).rejects.toThrow(
+      /No Locatic builder named @a1/,
+    )
+
+    // A rejected create leaves no event behind.
+    expect(await t.run((ctx) => ctx.db.query('events').collect())).toEqual([])
+  })
+
   it('requires public work to create an event and unique tags', async () => {
     await seedUser(t, { username: 'newbie' })
     await expect(

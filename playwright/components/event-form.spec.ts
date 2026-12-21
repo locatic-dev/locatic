@@ -169,3 +169,67 @@ test('a help button does not shift its field out of line', async ({ page }) => {
   )
   expect(new Set(tops).size).toBe(1)
 })
+
+test('co-organizers are found by search and picked below the field', async ({
+  page,
+}) => {
+  const field = page.getByRole('combobox', { name: 'add a co-organizer' })
+  await field.fill('ada')
+  const options = page.getByRole('listbox').getByRole('option')
+  // Name and username matches show below; the creator never does.
+  await expect(options).toHaveText([
+    /Ada Lovelace@ada-l/,
+    /Adam Wathan@adamw/,
+    'add @ada',
+  ])
+  const fieldBox = (await field.boundingBox())!
+  const listBox = (await page.getByRole('listbox').boundingBox())!
+  expect(listBox.y).toBeGreaterThanOrEqual(fieldBox.y + fieldBox.height)
+  await page.screenshot({
+    path: test.info().outputPath('organizer-search.png'),
+    fullPage: true,
+    clip: { x: 0, y: fieldBox.y - 80, width: 1280, height: 520 },
+  })
+
+  // Enter picks the highlighted builder instead of submitting the form.
+  await field.press('ArrowDown')
+  await field.press('Enter')
+  await expect(page.getByLabel('submitted values')).toHaveCount(0)
+  const picked = page.getByRole('group', { name: /co-organizers/ })
+  await expect(picked.getByRole('listitem')).toHaveText([/Adam Wathan @adamw/])
+  await expect(field).toHaveValue('')
+
+  // Picked builders and the creator drop out of later suggestions.
+  await field.fill('a')
+  await expect(options).toHaveText([/Ada Lovelace/, /Grace Hopper/, /add @a/])
+  await options.filter({ hasText: 'Grace Hopper' }).click()
+
+  // An exact username outside the suggestions can still be added.
+  await field.fill('@linus')
+  await expect(options).toHaveText(['add @linus'])
+  await options.first().click()
+  await expect(picked.getByRole('listitem')).toHaveText([
+    /Adam Wathan/,
+    /Grace Hopper/,
+    /linus @linus/,
+  ])
+
+  await picked.getByRole('button', { name: 'remove @grace' }).click()
+  await expect(picked.getByRole('listitem')).toHaveCount(2)
+
+  await field.fill('ada lo')
+  await field.press('Enter')
+  await expect(picked.getByRole('listitem')).toHaveCount(3)
+  await field.fill('zzz-none')
+  await field.press('Escape')
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  await expect(page.getByRole('status')).toHaveCount(0)
+
+  await field.fill('grace')
+  await field.press('Enter')
+  await expect(
+    page.getByText("that's the most an event can have."),
+  ).toBeVisible()
+  await expect(field).toHaveCount(0)
+  await picked.screenshot({ path: test.info().outputPath('organizers.png') })
+})

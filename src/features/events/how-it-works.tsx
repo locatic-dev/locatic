@@ -159,7 +159,7 @@ export const organizerGroups: RuleGroup[] = [
       'builders join and submit from the event page',
       'joined builders and their projects appear there as they come in',
       'any organizer can withdraw a submission',
-      'add co-organizers from the edit page, up to 5 in all',
+      'add co-organizers here or later from the edit page, up to 5 in all',
       'the tag is fixed once the first project is submitted',
     ],
   },

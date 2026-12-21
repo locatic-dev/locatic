@@ -659,10 +659,52 @@ export const mySubmittableProjects = query({
 // ---------------------------------------------------------------------------
 // Writes
 
+/** A live builder by GitHub username (a leading @ is fine), or an error. */
+async function requireBuilderByUsername(ctx: QueryCtx, raw: string) {
+  const username = raw.trim().replace(/^@/, '')
+  const user = username
+    ? await ctx.db
+        .query('users')
+        .withIndex('by_github_username', (query) =>
+          query.eq('github.username', username),
+        )
+        .first()
+    : null
+  if (!user || isProfileGone(user)) {
+    throw new ConvexError(`No Locatic builder named @${username}`)
+  }
+  return user
+}
+
+/**
+ * Co-organizers picked on the create form: live builders, each once, never
+ * the creator, and within the organizer limit once the creator is counted.
+ */
+async function resolveCoOrganizers(
+  ctx: QueryCtx,
+  creatorId: Id<'users'>,
+  usernames: string[],
+) {
+  const byId = new Map<string, Id<'users'>>()
+  for (const username of usernames) {
+    const user = await requireBuilderByUsername(ctx, username)
+    if (user._id !== creatorId) byId.set(String(user._id), user._id)
+  }
+  if (byId.size > EVENT_LIMITS.organizersMax - 1) {
+    throw new ConvexError(
+      `Events can have at most ${EVENT_LIMITS.organizersMax} organizers`,
+    )
+  }
+  return [...byId.values()]
+}
+
 export const create = mutation({
-  args: eventInputFields,
+  args: {
+    ...eventInputFields,
+    coOrganizerUsernames: v.optional(v.array(v.string())),
+  },
   returns: v.object({ slug: v.string() }),
-  handler: async (ctx, args) => {
+  handler: async (ctx, { coOrganizerUsernames = [], ...args }) => {
     const viewer = await getViewerOrThrow(ctx)
     if (viewer.stats.projectsCount < 1) {
       throw new ConvexError(
@@ -679,6 +721,11 @@ export const create = mutation({
     if (args.cityId && !(await ctx.db.get(args.cityId))) {
       throw new ConvexError('City not found')
     }
+    const coOrganizers = await resolveCoOrganizers(
+      ctx,
+      viewer._id,
+      coOrganizerUsernames,
+    )
     await enforceRateLimit(ctx, 'eventCreate', String(viewer._id))
 
     const slug = await findUniqueSlug(ctx, input.name)
@@ -702,11 +749,9 @@ export const create = mutation({
       createdAt: now,
       updatedAt: now,
     })
-    await ctx.db.insert('event_organizers', {
-      eventId,
-      userId: viewer._id,
-      addedAt: now,
-    })
+    for (const userId of [viewer._id, ...coOrganizers]) {
+      await ctx.db.insert('event_organizers', { eventId, userId, addedAt: now })
+    }
     return { slug }
   },
 })
@@ -768,18 +813,7 @@ export const addOrganizer = mutation({
     const viewer = await getViewerOrThrow(ctx)
     const event = await requireOrganizer(ctx, args.eventId, viewer)
     await enforceRateLimit(ctx, 'eventWrite', String(viewer._id))
-    const username = args.username.trim().replace(/^@/, '')
-    const user = username
-      ? await ctx.db
-          .query('users')
-          .withIndex('by_github_username', (query) =>
-            query.eq('github.username', username),
-          )
-          .first()
-      : null
-    if (!user || isProfileGone(user)) {
-      throw new ConvexError(`No Locatic builder named @${username}`)
-    }
+    const user = await requireBuilderByUsername(ctx, args.username)
     if (await isOrganizer(ctx, event._id, user._id)) return null
     const rows = await getOrganizerRows(ctx, event._id)
     if (rows.length >= EVENT_LIMITS.organizersMax) {

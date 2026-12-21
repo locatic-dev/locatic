@@ -7,13 +7,17 @@ import { api } from '../../../convex/_generated/api'
 import { PageHeader } from '@/components/app-shell/page-header'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Input } from '@/components/ui/input'
 import {
   EventForm,
   toEventMutationArgs,
   type EventFormValues,
 } from '@/features/events/event-form'
 import type { EventPagePayload } from '@/features/events/event-page'
+import {
+  MAX_EVENT_ORGANIZERS,
+  OrganizerPicker,
+  OrganizerRow,
+} from '@/features/events/organizer-picker'
 import { eventBySlugQueryOptions } from '@/features/events/queries'
 import { getActionErrorMessage } from '@/lib/action-error'
 import { seo } from '@/lib/seo'
@@ -32,7 +36,7 @@ function OrganizerManager({
 }) {
   const addOrganizer = useMutation(api.events.addOrganizer)
   const removeOrganizer = useMutation(api.events.removeOrganizer)
-  const [username, setUsername] = useState('')
+  const full = organizers.length >= MAX_EVENT_ORGANIZERS
 
   return (
     <section
@@ -42,61 +46,47 @@ function OrganizerManager({
       <h2 id="edit-organizers" className="m-0 text-title text-text">
         organizers
       </h2>
-      <ul className="m-0 flex list-none flex-col gap-1 p-0">
+      <p id="edit-organizers-hint" className="m-0 text-meta text-text-muted">
+        organizers can edit the event, withdraw entries and add organizers. up
+        to {MAX_EVENT_ORGANIZERS} in all.
+      </p>
+      <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
         {organizers.map((person) => (
-          <li
+          <OrganizerRow
             key={String(person.userId)}
-            className="flex items-center justify-between gap-3"
-          >
-            <span className="text-body text-text">
-              {person.displayName}{' '}
-              <span className="font-mono text-meta text-text-muted">
-                @{person.username}
-              </span>
-            </span>
-            {organizers.length > 1 && (
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() =>
-                  void removeOrganizer({
-                    eventId,
-                    userId: person.userId,
-                  }).catch((error: unknown) =>
-                    toast.error(getActionErrorMessage(error)),
-                  )
-                }
-              >
-                remove
-              </Button>
-            )}
-          </li>
+            person={person}
+            onRemove={
+              organizers.length > 1
+                ? () =>
+                    void removeOrganizer({
+                      eventId,
+                      userId: person.userId,
+                    }).catch((error: unknown) =>
+                      toast.error(getActionErrorMessage(error)),
+                    )
+                : undefined
+            }
+          />
         ))}
       </ul>
-      <form
-        className="flex gap-2"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void addOrganizer({ eventId, username })
-            .then(() => {
-              setUsername('')
-              toast.success('organizer added')
-            })
-            .catch((error: unknown) =>
-              toast.error(getActionErrorMessage(error)),
-            )
-        }}
-      >
-        <Input
-          aria-label="github username of a co-organizer"
-          placeholder="@github-username"
-          value={username}
-          onChange={(event) => setUsername(event.target.value)}
+      {full ? (
+        <p className="m-0 font-mono text-meta text-text-muted">
+          that's the most an event can have.
+        </p>
+      ) : (
+        <OrganizerPicker
+          label="add an organizer"
+          describedBy="edit-organizers-hint"
+          exclude={organizers.map((person) => person.username)}
+          onPick={(person) =>
+            void addOrganizer({ eventId, username: person.username })
+              .then(() => toast.success(`@${person.username} is organizing`))
+              .catch((error: unknown) =>
+                toast.error(getActionErrorMessage(error)),
+              )
+          }
         />
-        <Button type="submit" size="touch" disabled={!username.trim()}>
-          add
-        </Button>
-      </form>
+      )}
     </section>
   )
 }

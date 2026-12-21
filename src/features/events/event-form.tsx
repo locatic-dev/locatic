@@ -299,6 +299,7 @@ export function EventForm({
   pending,
   tagLocked = false,
   onSubmit,
+  organizers,
   footer,
 }: {
   initialValues: EventFormValues
@@ -309,6 +310,8 @@ export function EventForm({
   pending: boolean
   tagLocked?: boolean
   onSubmit: (values: EventFormValues) => void
+  /** Co-organizer picker, shown after the links when creating an event. */
+  organizers?: ReactNode
   footer?: ReactNode
 }) {
   const [values, setValues] = useState(initialValues)
@@ -602,6 +605,8 @@ export function EventForm({
             </Button>
           )}
         </fieldset>
+
+        {organizers}
 
         {error && (
           <p role="alert" className="m-0 font-mono text-label text-danger">
