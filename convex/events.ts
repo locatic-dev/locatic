@@ -21,6 +21,7 @@ import {
   getSubmissionTiming,
   isEventPubliclyReadable,
   isFreshForListings,
+  clearEventRetention,
   deleteSubmission,
   normalizeEventInput,
   patchEventCounts,
@@ -804,6 +805,8 @@ export const addOrganizer = mutation({
       userId: user._id,
       addedAt: Date.now(),
     })
+    // Their submissions no longer count as outside ones; recheck.
+    await clearEventRetention(ctx, event)
     return null
   },
 })
@@ -976,74 +979,116 @@ export const withdraw = mutation({
   },
 })
 
+/**
+ * The events a project was submitted to, newest submission first, for its
+ * page. Deleted events are left out; the gallery shows the same pairing.
+ */
+export const forProject = query({
+  args: { projectId: v.id('projects') },
+  returns: v.array(
+    v.object({
+      slug: v.string(),
+      name: v.string(),
+      tag: v.string(),
+      submittedAt: v.number(),
+      isLate: v.boolean(),
+    }),
+  ),
+  handler: async (ctx, args) => {
+    const project = await ctx.db.get(args.projectId)
+    if (!project?.locatic.isVisible) return []
+    const rows = await ctx.db
+      .query('event_submissions')
+      .withIndex('by_project', (query) => query.eq('projectId', project._id))
+      .order('desc')
+      .take(20)
+    const seen = new Set<string>()
+    const events = []
+    for (const row of rows) {
+      if (seen.has(String(row.eventId))) continue
+      seen.add(String(row.eventId))
+      const event = await ctx.db.get(row.eventId)
+      if (!event || !isEventPubliclyReadable(event)) continue
+      events.push({
+        slug: event.slug,
+        name: event.name,
+        tag: event.tag,
+        submittedAt: row.submittedAt,
+        isLate: row.isLate,
+      })
+    }
+    return events
+  },
+})
+
 // ---------------------------------------------------------------------------
 // Inactive events
 
 const PURGE_BATCH = 50
 const PURGE_ROW_BUDGET = 1_000
+/** Submissions read per event looking for one from outside the organizers. */
+const OUTSIDE_SUBMISSION_SCAN = 200
 
 /**
- * Deletes events nobody submitted to once their deadline is
- * `EMPTY_EVENT_GRACE_MS` behind, with their organizer and participant rows.
- * Builders who never showed up mean the event never happened; events with
- * any submission are kept. Runs daily and continues itself until done.
+ * Deletes events no builder outside the organizers submitted to, once their
+ * deadline is `EMPTY_EVENT_GRACE_MS` behind, with their organizer,
+ * participant and submission rows. An event its organizers alone submitted
+ * to never really happened, and keeping it would let anyone hold a tag and
+ * a page forever by submitting their own project. Events with an outside
+ * submission are marked retained and skipped until something could change
+ * that. Runs daily and continues itself until done.
  */
 export const purgeInactive = internalMutation({
   args: {},
-  returns: v.object({ deleted: v.number() }),
+  returns: v.object({ deleted: v.number(), retained: v.number() }),
   handler: async (ctx) => {
     const now = Date.now()
     const events = await ctx.db
       .query('events')
-      .withIndex('by_submissions_deadline', (query) =>
+      .withIndex('by_retained_deadline', (query) =>
         query
-          .eq('submissionCount', 0)
+          .eq('retainedAt', undefined)
           .lt('submissionDeadline', now - EMPTY_EVENT_GRACE_MS),
       )
       .take(PURGE_BATCH)
     let deleted = 0
+    let retained = 0
     let more = false
     for (const event of events) {
-      const submission = await ctx.db
+      const organizers = await ctx.db
+        .query('event_organizers')
+        .withIndex('by_event_user', (query) => query.eq('eventId', event._id))
+        .take(PURGE_ROW_BUDGET)
+      const organizerIds = new Set(organizers.map((row) => row.userId))
+      const submissions = await ctx.db
         .query('event_submissions')
         .withIndex('by_event_submitted', (query) =>
           query.eq('eventId', event._id),
         )
-        .first()
-      if (submission) {
-        // The count drifted; correct it so the index stops matching.
-        const rows = await ctx.db
-          .query('event_submissions')
-          .withIndex('by_event_submitted', (query) =>
-            query.eq('eventId', event._id),
-          )
-          .collect()
-        await patchEventCounts(
-          ctx,
-          event,
-          {
-            submissionCount: rows.length,
-            submitterCount: new Set(rows.map((row) => row.submittedBy)).size,
-          },
-          now,
-        )
+        .take(OUTSIDE_SUBMISSION_SCAN)
+      if (submissions.some((row) => !organizerIds.has(row.submittedBy))) {
+        await ctx.db.patch(event._id, { retainedAt: now })
+        retained += 1
         continue
+      }
+      // Organizers' own submissions go first, all of them, before the
+      // organizer rows that tell them apart from outside ones.
+      if (submissions.length === OUTSIDE_SUBMISSION_SCAN) {
+        await Promise.all(submissions.map((row) => ctx.db.delete(row._id)))
+        more = true
+        break
       }
       // Participant lists can be long: delete a bounded slice per run and
       // leave the event, still matching, for the next one.
-      const people = [
-        ...(await ctx.db
-          .query('event_organizers')
-          .withIndex('by_event_user', (query) => query.eq('eventId', event._id))
-          .take(PURGE_ROW_BUDGET)),
-        ...(await ctx.db
-          .query('event_participants')
-          .withIndex('by_event_user', (query) => query.eq('eventId', event._id))
-          .take(PURGE_ROW_BUDGET)),
-      ]
-      const slice = people.slice(0, PURGE_ROW_BUDGET)
-      await Promise.all(slice.map((row) => ctx.db.delete(row._id)))
-      if (people.length > PURGE_ROW_BUDGET) {
+      const participants = await ctx.db
+        .query('event_participants')
+        .withIndex('by_event_user', (query) => query.eq('eventId', event._id))
+        .take(PURGE_ROW_BUDGET)
+      const rows = [...submissions, ...organizers, ...participants]
+      await Promise.all(
+        rows.slice(0, PURGE_ROW_BUDGET).map((row) => ctx.db.delete(row._id)),
+      )
+      if (rows.length > PURGE_ROW_BUDGET) {
         more = true
         break
       }
@@ -1053,7 +1098,7 @@ export const purgeInactive = internalMutation({
     if (more || events.length === PURGE_BATCH) {
       await ctx.scheduler.runAfter(0, internal.events.purgeInactive, {})
     }
-    return { deleted }
+    return { deleted, retained }
   },
 })
 

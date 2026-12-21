@@ -307,4 +307,16 @@ export async function deleteSubmission(
     },
     now,
   )
+  // It may have been the submission that kept the event; recheck it.
+  await clearEventRetention(ctx, event)
+}
+
+/** Makes `events.purgeInactive` check the event again on its next run. */
+export async function clearEventRetention(
+  ctx: MutationCtx,
+  event: Doc<'events'>,
+) {
+  if (event.retainedAt !== undefined) {
+    await ctx.db.patch(event._id, { retainedAt: undefined })
+  }
 }

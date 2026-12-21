@@ -15,6 +15,9 @@ export const eventListQueryOptions = (
 
 export const eventRailQueryOptions = () => convexQuery(api.events.rail, {})
 
+export const projectEventsQueryOptions = (projectId: Id<'projects'>) =>
+  convexQuery(api.events.forProject, { projectId })
+
 export const myEventsQueryOptions = () => convexQuery(api.events.mine, {})
 
 export const eventParticipantsQueryOptions = (eventId: Id<'events'>) =>

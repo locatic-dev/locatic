@@ -720,6 +720,8 @@ const PUBLIC_PROJECT_KEYS = [
   'cityVisibilityState',
   'commentsCount',
   'description',
+  // Latest event submitted to; the event gallery already shows the pairing.
+  'event',
   'fullName',
   'githubStars',
   'languages',

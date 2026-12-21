@@ -168,7 +168,7 @@ export const organizerGroups: RuleGroup[] = [
     items: [
       'listed in events and explore after 3 submitters or 5 active builders',
       'explore shows events on now, starting within 14 days, or ended within 14 days',
-      'events with no submissions are deleted 14 days after the deadline',
+      'events nobody but the organizers submitted to are deleted 14 days after the deadline',
       'the tag page, explore search and trending tags surface its projects',
     ],
   },
@@ -189,6 +189,7 @@ export const discoveryGroups: RuleGroup[] = [
     items: [
       'listed in events and explore after 3 submitters or 5 active builders',
       'explore shows events on now, starting within 14 days, or ended within 14 days',
+      'submitted project cards and pages link back to the event',
       'tagged project cards in feeds, profiles and city pages link to the tag page',
       'explore search, topic filter and trending tags include the tag',
       'every builder and gallery card links to a profile',

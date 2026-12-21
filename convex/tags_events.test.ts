@@ -492,36 +492,111 @@ describe('events', () => {
     ).rejects.toThrow(/closed/)
   })
 
-  it('deletes events nobody submitted to once the grace period passes', async () => {
+  it('deletes events nobody outside the organizers submitted to', async () => {
     const empty = await createEvent({ tag: 'empty-jam', name: 'Empty jam' })
+    const self = await createEvent({ tag: 'self-jam', name: 'Self jam' })
     const used = await createEvent({ tag: 'used-jam', name: 'Used jam' })
+    const orgProject = await t.run(async (ctx) =>
+      (await ctx.db.query('projects').collect()).find(
+        (project) => project.ownerId === organizer,
+      ),
+    )
     const { projectId } = await builder('maker')
     await builder('watcher')
     await as(t, 'watcher').mutation(api.events.join, { eventId: empty._id })
+    // The organizer submitting their own project does not keep the event.
+    await as(t, 'org').mutation(api.events.submit, {
+      eventId: self._id,
+      projectId: orgProject!._id,
+    })
     await as(t, 'maker').mutation(api.events.submit, {
       eventId: used._id,
       projectId,
     })
 
-    // A day short of the grace period: both stay.
+    // A day short of the grace period: all stay.
     vi.setSystemTime(empty.submissionDeadline + EMPTY_EVENT_GRACE_MS - DAY_MS)
     expect(await t.mutation(internal.events.purgeInactive, {})).toEqual({
       deleted: 0,
+      retained: 0,
     })
 
     vi.setSystemTime(empty.submissionDeadline + EMPTY_EVENT_GRACE_MS + DAY_MS)
     expect(await t.mutation(internal.events.purgeInactive, {})).toEqual({
-      deleted: 1,
+      deleted: 2,
+      retained: 1,
     })
     expect(await t.query(api.events.getBySlug, { slug: empty.slug })).toBe(null)
+    expect(await t.query(api.events.getBySlug, { slug: self.slug })).toBe(null)
     expect(
       await t.query(api.events.getBySlug, { slug: used.slug }),
     ).toMatchObject({ submissionCount: 1 })
     const leftovers = await t.run(async (ctx) => [
       ...(await ctx.db.query('event_organizers').collect()),
       ...(await ctx.db.query('event_participants').collect()),
+      ...(await ctx.db.query('event_submissions').collect()),
     ])
     expect(leftovers.every((row) => row.eventId === used._id)).toBe(true)
+
+    // Retained events are skipped until something could change that.
+    expect(await t.mutation(internal.events.purgeInactive, {})).toEqual({
+      deleted: 0,
+      retained: 0,
+    })
+  })
+
+  it('rechecks a retained event when its outside submitter leaves', async () => {
+    const event = await createEvent()
+    const maker = await builder('maker')
+    await as(t, 'maker').mutation(api.events.submit, {
+      eventId: event._id,
+      projectId: maker.projectId,
+    })
+    const submission = await t.run((ctx) =>
+      ctx.db.query('event_submissions').first(),
+    )
+    vi.setSystemTime(event.submissionDeadline + EMPTY_EVENT_GRACE_MS + DAY_MS)
+    expect(await t.mutation(internal.events.purgeInactive, {})).toEqual({
+      deleted: 0,
+      retained: 1,
+    })
+
+    // Making the only outside submitter an organizer takes the reason away.
+    await as(t, 'org').mutation(api.events.addOrganizer, {
+      eventId: event._id,
+      username: 'maker',
+    })
+    expect(await t.mutation(internal.events.purgeInactive, {})).toEqual({
+      deleted: 1,
+      retained: 0,
+    })
+    expect(await t.run((ctx) => ctx.db.get(submission!._id))).toBe(null)
+  })
+
+  it('links a project to the events it was submitted to', async () => {
+    const event = await createEvent({ name: 'Build weekend' })
+    const { projectId } = await builder('maker')
+    expect(await t.query(api.events.forProject, { projectId })).toEqual([])
+    await as(t, 'maker').mutation(api.events.submit, {
+      eventId: event._id,
+      projectId,
+    })
+    expect(await t.query(api.events.forProject, { projectId })).toMatchObject([
+      { slug: event.slug, name: 'Build weekend', tag: event.tag },
+    ])
+    const [card] = (
+      await t.query(api.events.listSubmissions, {
+        eventId: event._id,
+        paginationOpts: PAGE,
+      })
+    ).page
+    expect(card?.project.event).toEqual({
+      slug: event.slug,
+      name: 'Build weekend',
+    })
+
+    await as(t, 'org').mutation(api.events.remove, { eventId: event._id })
+    expect(await t.query(api.events.forProject, { projectId })).toEqual([])
   })
 
   it('shows only listed events on their tag page', async () => {

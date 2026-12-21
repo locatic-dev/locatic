@@ -595,6 +595,10 @@ export default defineSchema({
     isListed: v.boolean(),
     listedAt: optionalTimestampValidator,
     deletedAt: optionalTimestampValidator,
+    // Set by `events.purgeInactive` once a builder outside the organizers
+    // has submitted; cleared when a submission or organizer change could
+    // take that away, so the next run checks again.
+    retainedAt: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
@@ -603,11 +607,8 @@ export default defineSchema({
     .index('by_created_by', ['createdBy'])
     .index('by_listed_ends', ['isListed', 'endsAt'])
     .index('by_listed_starts', ['isListed', 'startsAt'])
-    // Inactive-event purge: nothing submitted, deadline long past.
-    .index('by_submissions_deadline', [
-      'submissionCount',
-      'submissionDeadline',
-    ]),
+    // Inactive-event purge: not yet retained, deadline long past.
+    .index('by_retained_deadline', ['retainedAt', 'submissionDeadline']),
 
   event_organizers: defineTable({
     eventId: v.id('events'),

@@ -1,6 +1,13 @@
 import { Link, useRouter } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { Bookmark, Star, MessageSquare, X, GitFork } from '@/lib/icons'
+import {
+  Bookmark,
+  CalendarDays,
+  Star,
+  MessageSquare,
+  X,
+  GitFork,
+} from '@/lib/icons'
 import { formatDate, relativeTime } from '@/lib/time'
 import { LxAvatar } from './lx-avatar'
 import { LangDot } from './lang-dot'
@@ -49,6 +56,8 @@ export interface ProjectCardData {
   commentsCount: number
   postsCount?: number
   topics?: string[]
+  /** The latest event the project was submitted to; links to its page. */
+  event?: { slug: string; name: string } | null
   forksCount?: number
   authorName: string
   authorHandle: string
@@ -405,6 +414,7 @@ export function ProjectCard({
     project.githubStars > 0 ||
     (project.forksCount ?? 0) > 0 ||
     topics.length > 0 ||
+    Boolean(project.event) ||
     (project.postsCount ?? 0) > 0
 
   return (
@@ -526,6 +536,20 @@ export function ProjectCard({
               <span className="sr-only">forks:</span>
               {project.forksCount.toLocaleString()}
             </span>
+          )}
+          {project.event && (
+            <Link
+              to="/e/$slug"
+              params={{ slug: project.event.slug }}
+              className={cn(
+                aboveCover,
+                'inline-flex max-w-full min-w-0 items-center gap-1 rounded-control text-text-muted hover:text-text',
+              )}
+            >
+              <CalendarDays size={11} strokeWidth={1.4} aria-hidden="true" />
+              <span className="sr-only">submitted to </span>
+              <span className="max-w-48 truncate">{project.event.name}</span>
+            </Link>
           )}
           {topics.map((topic) => (
             <TagLink

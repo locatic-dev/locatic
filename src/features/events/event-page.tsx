@@ -309,7 +309,8 @@ function GalleryRow({
       <ProjectCard
         variant="row"
         className="pt-2"
-        project={toProjectCardData(project)}
+        // Every card here is from this event; the event link would repeat it.
+        project={{ ...toProjectCardData(project), event: null }}
         authorLink={{
           username: project.authorHandle,
           search: { tab: 'projects' },

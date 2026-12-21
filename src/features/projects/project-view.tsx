@@ -69,6 +69,7 @@ import { ProjectReactionBar } from '@/features/projects/reactions/project-reacti
 import { ProjectOwnerCard } from '@/features/projects/project-owner-card'
 import { ProjectTopicEditor } from '@/features/projects/project-topic-editor'
 import { toValidProjectTopics } from '@/features/projects/topic-list'
+import { ProjectEvents } from '@/features/events/project-events'
 import {
   buildProjectReturnHref,
   getCommentExpansionPath,
@@ -659,6 +660,8 @@ export function ProjectView({
                 liked={detail.viewerHasLiked}
                 disabled={!isSignedIn}
               />
+
+              <ProjectEvents projectId={detail.project._id} />
 
               <ProjectTopicEditor
                 isOwnProject={isOwnProject}
