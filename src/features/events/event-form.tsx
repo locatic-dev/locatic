@@ -28,6 +28,7 @@ import {
   type EventKind,
   type EventMode,
 } from './format'
+import { EventHowItWorks } from './how-it-works'
 import { tagAvailabilityQueryOptions } from './queries'
 
 const labelClass = 'mb-1.5 block font-mono text-label text-text-muted'
@@ -321,264 +322,279 @@ export function EventForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
-      <Field id={id('name')} label="name">
-        <Input
-          id={id('name')}
-          value={values.name}
-          maxLength={80}
-          required
-          placeholder="Build Weekend Bengaluru"
-          onChange={(event) => set('name', event.target.value)}
-        />
-      </Field>
-
-      <Field
-        id={id('tag')}
-        label="tag"
-        hint={
-          tagLocked ? (
-            'the tag is fixed once projects are submitted.'
-          ) : (
-            <TagHint tag={values.tag} eventId={eventId} />
-          )
-        }
-      >
-        <div className="relative">
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-mono text-label text-text-muted"
-          >
-            #
-          </span>
+    <div className="flex min-w-0 flex-col gap-8">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
+        <Field id={id('name')} label="name">
           <Input
-            id={id('tag')}
-            value={values.tag.replace(/^#+/, '')}
-            maxLength={50}
+            id={id('name')}
+            value={values.name}
+            maxLength={80}
             required
-            disabled={tagLocked}
-            className="pl-7 font-mono"
-            placeholder="buildweekend-blr-26"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            onChange={(event) => set('tag', event.target.value)}
+            placeholder="Build Weekend Bengaluru"
+            onChange={(event) => set('name', event.target.value)}
           />
-        </div>
-      </Field>
-
-      <div className="flex flex-wrap gap-x-6 gap-y-4">
-        <Field id={id('kind')} label="kind">
-          <NativeSelect
-            id={id('kind')}
-            wrapperClassName={compactSelectWrapper}
-            className={compactSelect}
-            value={values.kind}
-            onChange={(event) => set('kind', event.target.value as EventKind)}
-          >
-            {Object.entries(EVENT_KIND_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </NativeSelect>
         </Field>
-        <Field id={id('mode')} label="where">
-          <NativeSelect
-            id={id('mode')}
-            wrapperClassName={compactSelectWrapper}
-            className={compactSelect}
-            value={values.mode}
-            onChange={(event) => set('mode', event.target.value as EventMode)}
-          >
-            {Object.entries(EVENT_MODE_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </NativeSelect>
-        </Field>
-      </div>
 
-      {values.mode !== 'online' && (
-        <div className="min-w-0">
-          {values.cityId && values.cityName ? (
-            <div>
-              <span className={labelClass}>city</span>
-              <div className="flex items-center gap-2">
-                <span className="text-body text-text">{values.cityName}</span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`remove ${values.cityName}`}
-                  onClick={() =>
-                    setValues((current) => ({
-                      ...current,
-                      cityId: null,
-                      cityName: null,
-                    }))
-                  }
-                >
-                  <X size={14} aria-hidden="true" />
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <>
-              <label htmlFor={id('city')} className={labelClass}>
-                city (optional)
-              </label>
-              <CityCombobox
-                id={id('city')}
-                label="event city"
-                query={cityQuery}
-                onQueryChange={setCityQuery}
-                cities={cities}
-                searching={citySearch.isFetching}
-                onSelectCity={(city) => {
-                  setCityQuery('')
-                  setValues((current) => ({
-                    ...current,
-                    cityId: city._id,
-                    cityName: city.name,
-                  }))
-                }}
-                placeholder="search cities"
-              />
-            </>
-          )}
-        </div>
-      )}
-
-      <div className="grid gap-4 md:grid-cols-3">
-        <DateTimeField
-          id={id('starts')}
-          label="starts"
-          value={values.startsAt}
-          onChange={(value) => set('startsAt', value)}
-        />
-        <DateTimeField
-          id={id('ends')}
-          label="ends"
-          value={values.endsAt}
-          onChange={(value) => set('endsAt', value)}
-        />
-        <DateTimeField
-          id={id('deadline')}
-          label="submissions close"
-          value={values.submissionDeadline}
-          onChange={(value) => set('submissionDeadline', value)}
-        />
-      </div>
-
-      <div className="flex items-center justify-between gap-3">
-        <label htmlFor={id('late')} className="flex min-w-0 flex-col">
-          <span className="text-body text-text">accept late submissions</span>
-          <span className="text-meta text-text-muted">
-            late entries get a &quot;late&quot; badge in the gallery
-          </span>
-        </label>
-        <Switch
-          id={id('late')}
-          checked={values.lateSubmissions === 'allow'}
-          onCheckedChange={(checked) =>
-            set('lateSubmissions', checked ? 'allow' : 'block')
+        <Field
+          id={id('tag')}
+          label="tag"
+          hint={
+            tagLocked ? (
+              'the tag is fixed once projects are submitted.'
+            ) : (
+              <TagHint tag={values.tag} eventId={eventId} />
+            )
           }
-        />
-      </div>
-
-      <Field
-        id={id('description')}
-        label="about"
-        hint="what builders make, rules, prizes. plain text."
-      >
-        <Textarea
-          id={id('description')}
-          value={values.description}
-          maxLength={2000}
-          rows={5}
-          onChange={(event) => set('description', event.target.value)}
-        />
-      </Field>
-
-      <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-        <legend className={labelClass}>links</legend>
-        <p className="m-0 -mt-1 text-meta text-text-muted">
-          registration, submissions, website, chat. any https link.
-        </p>
-        {values.links.map((link, index) => (
-          <div
-            key={index}
-            className="flex min-w-0 flex-wrap gap-2 sm:flex-nowrap"
-          >
+        >
+          <div className="relative">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-mono text-label text-text-muted"
+            >
+              #
+            </span>
             <Input
-              aria-label={`link ${index + 1} url`}
-              value={link.url}
-              inputMode="url"
-              placeholder="https://"
+              id={id('tag')}
+              value={values.tag.replace(/^#+/, '')}
+              maxLength={50}
+              required
+              disabled={tagLocked}
+              className="pl-7 font-mono"
+              placeholder="buildweekend-blr-26"
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
-              className="min-w-0 flex-[2]"
-              onChange={(event) => setLink(index, { url: event.target.value })}
+              onChange={(event) => set('tag', event.target.value)}
             />
-            <Input
-              aria-label={`link ${index + 1} label`}
-              value={link.title ?? ''}
-              maxLength={80}
-              placeholder={linkHost(link.url) ?? 'label (optional)'}
-              className="min-w-0 flex-1"
-              onChange={(event) =>
-                setLink(index, { title: event.target.value || null })
-              }
-            />
+          </div>
+        </Field>
+
+        <div className="flex flex-wrap gap-x-6 gap-y-4">
+          <Field id={id('kind')} label="kind">
+            <NativeSelect
+              id={id('kind')}
+              wrapperClassName={compactSelectWrapper}
+              className={compactSelect}
+              value={values.kind}
+              onChange={(event) => set('kind', event.target.value as EventKind)}
+            >
+              {Object.entries(EVENT_KIND_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </NativeSelect>
+          </Field>
+          <Field id={id('mode')} label="where">
+            <NativeSelect
+              id={id('mode')}
+              wrapperClassName={compactSelectWrapper}
+              className={compactSelect}
+              value={values.mode}
+              onChange={(event) => set('mode', event.target.value as EventMode)}
+            >
+              {Object.entries(EVENT_MODE_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </NativeSelect>
+          </Field>
+        </div>
+
+        {values.mode !== 'online' && (
+          <div className="min-w-0">
+            {values.cityId && values.cityName ? (
+              <div>
+                <span className={labelClass}>city</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-body text-text">{values.cityName}</span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`remove ${values.cityName}`}
+                    onClick={() =>
+                      setValues((current) => ({
+                        ...current,
+                        cityId: null,
+                        cityName: null,
+                      }))
+                    }
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <label htmlFor={id('city')} className={labelClass}>
+                  city (optional)
+                </label>
+                <CityCombobox
+                  id={id('city')}
+                  label="event city"
+                  query={cityQuery}
+                  onQueryChange={setCityQuery}
+                  cities={cities}
+                  searching={citySearch.isFetching}
+                  onSelectCity={(city) => {
+                    setCityQuery('')
+                    setValues((current) => ({
+                      ...current,
+                      cityId: city._id,
+                      cityName: city.name,
+                    }))
+                  }}
+                  placeholder="search cities"
+                />
+              </>
+            )}
+          </div>
+        )}
+
+        <div className="grid gap-4 md:grid-cols-3">
+          <DateTimeField
+            id={id('starts')}
+            label="starts"
+            value={values.startsAt}
+            onChange={(value) => set('startsAt', value)}
+          />
+          <DateTimeField
+            id={id('ends')}
+            label="ends"
+            value={values.endsAt}
+            onChange={(value) => set('endsAt', value)}
+          />
+          <DateTimeField
+            id={id('deadline')}
+            label="submissions close"
+            value={values.submissionDeadline}
+            onChange={(value) => set('submissionDeadline', value)}
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-3">
+          <label htmlFor={id('late')} className="flex min-w-0 flex-col">
+            <span className="text-body text-text">accept late submissions</span>
+            <span className="text-meta text-text-muted">
+              late entries get a &quot;late&quot; badge in the gallery
+            </span>
+          </label>
+          <Switch
+            id={id('late')}
+            checked={values.lateSubmissions === 'allow'}
+            onCheckedChange={(checked) =>
+              set('lateSubmissions', checked ? 'allow' : 'block')
+            }
+          />
+        </div>
+
+        <Field
+          id={id('description')}
+          label="about"
+          hint="what builders make, rules, prizes. plain text."
+        >
+          <Textarea
+            id={id('description')}
+            value={values.description}
+            maxLength={2000}
+            rows={5}
+            onChange={(event) => set('description', event.target.value)}
+          />
+        </Field>
+
+        <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
+          <legend className={labelClass}>links</legend>
+          <p className="m-0 -mt-1 text-meta text-text-muted">
+            registration, submissions, website, chat. any https link.
+          </p>
+          {values.links.map((link, index) => (
+            <div
+              key={index}
+              className="flex min-w-0 flex-wrap gap-2 sm:flex-nowrap"
+            >
+              <Input
+                aria-label={`link ${index + 1} url`}
+                value={link.url}
+                inputMode="url"
+                placeholder="https://"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                className="min-w-0 flex-[2]"
+                onChange={(event) =>
+                  setLink(index, { url: event.target.value })
+                }
+              />
+              <Input
+                aria-label={`link ${index + 1} label`}
+                value={link.title ?? ''}
+                maxLength={80}
+                placeholder={linkHost(link.url) ?? 'label (optional)'}
+                className="min-w-0 flex-1"
+                onChange={(event) =>
+                  setLink(index, { title: event.target.value || null })
+                }
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="self-center"
+                aria-label={`remove link ${index + 1}`}
+                onClick={() =>
+                  set(
+                    'links',
+                    values.links.filter((_, linkIndex) => linkIndex !== index),
+                  )
+                }
+              >
+                <X size={14} aria-hidden="true" />
+              </Button>
+            </div>
+          ))}
+          {values.links.length < MAX_LINKS && (
             <Button
               type="button"
-              variant="ghost"
-              size="icon"
-              className="self-center"
-              aria-label={`remove link ${index + 1}`}
+              size="sm"
+              className="self-start"
               onClick={() =>
-                set(
-                  'links',
-                  values.links.filter((_, linkIndex) => linkIndex !== index),
-                )
+                set('links', [...values.links, { url: '', title: null }])
               }
             >
-              <X size={14} aria-hidden="true" />
+              + add link
             </Button>
-          </div>
-        ))}
-        {values.links.length < MAX_LINKS && (
-          <Button
-            type="button"
-            size="sm"
-            className="self-start"
-            onClick={() =>
-              set('links', [...values.links, { url: '', title: null }])
-            }
-          >
-            + add link
-          </Button>
-        )}
-      </fieldset>
-
-      {error && (
-        <p role="alert" className="m-0 font-mono text-label text-danger">
-          {error}
-        </p>
-      )}
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Button type="submit" variant="primary" size="touch" disabled={pending}>
-          {pending && (
-            <Loader2 size={14} className="animate-spin" aria-hidden />
           )}
-          {pending ? pendingLabel : submitLabel}
-        </Button>
-        {footer}
-      </div>
-    </form>
+        </fieldset>
+
+        {error && (
+          <p role="alert" className="m-0 font-mono text-label text-danger">
+            {error}
+          </p>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Button
+            type="submit"
+            variant="primary"
+            size="touch"
+            disabled={pending}
+          >
+            {pending && (
+              <Loader2 size={14} className="animate-spin" aria-hidden />
+            )}
+            {pending ? pendingLabel : submitLabel}
+          </Button>
+          {footer}
+        </div>
+      </form>
+      <EventHowItWorks
+        id={id('how-it-works')}
+        tag={values.tag}
+        lateSubmissions={values.lateSubmissions}
+        submissionDeadline={values.submissionDeadline}
+      />
+    </div>
   )
 }

@@ -78,3 +78,23 @@ test('links accept any https site and default their label to its host', async ({
     { url: 'discord.gg/builders', title: 'chat' },
   ])
 })
+
+test('how it works follows the draft tag and late policy', async ({ page }) => {
+  const rules = page.getByRole('region', { name: 'how it works' })
+  await expect(rules.getByRole('heading', { level: 3 })).toHaveText([
+    'taking part',
+    'tags',
+    'late entries',
+    'commits',
+    'finding the event and its builders',
+  ])
+  await expect(rules.getByText('the event tag').first()).toBeVisible()
+  await page.getByLabel('tag', { exact: true }).fill('BuildWeekend 26')
+  await expect(
+    rules.getByRole('link', { name: '#buildweekend-26' }).first(),
+  ).toHaveAttribute('href', '/t/buildweekend-26')
+  await expect(rules.getByText(/with a "late" badge/)).toBeVisible()
+  await page.getByRole('switch', { name: /accept late submissions/ }).click()
+  await expect(rules.getByText(/submissions close and no new/)).toBeVisible()
+  await rules.screenshot({ path: test.info().outputPath('how-it-works.png') })
+})

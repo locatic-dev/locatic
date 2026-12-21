@@ -40,6 +40,7 @@ import {
   formatEventDates,
   formatEventTime,
 } from './format'
+import { EventHowItWorks } from './how-it-works'
 import {
   EVENT_GALLERY_PAGE_SIZE,
   eventParticipantsQueryOptions,
@@ -501,6 +502,13 @@ export function EventPageView({
 
       <Gallery event={event} />
       <Participants event={event} />
+
+      <EventHowItWorks
+        id="event-how-it-works"
+        tag={event.tag}
+        lateSubmissions={event.lateSubmissions}
+        submissionDeadline={event.submissionDeadline}
+      />
 
       {event.viewer && (
         <SubmitProjectDialog
