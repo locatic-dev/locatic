@@ -8,7 +8,6 @@ import { normalizeTag } from '@/features/tags/tag'
 import { Plus, X } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 
-/** Existing tags that start with the draft, so builders reuse one spelling. */
 function useTopicSuggestions(draft: string, exclude: string[]) {
   const prefix = normalizeTag(draft)
   const [debounced, setDebounced] = useState(prefix)

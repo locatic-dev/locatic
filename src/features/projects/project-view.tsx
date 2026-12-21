@@ -797,7 +797,6 @@ export function ProjectView({
                   <div>
                     {isSignedIn ? (
                       <div className="mb-5">
-                        {/* One-line composer that grows as you type. */}
                         <div className="flex items-end gap-3 rounded-card border border-line bg-surface py-2 pr-2 pl-3 transition-colors focus-within:border-line-strong">
                           <LxAvatar
                             name={viewer?.displayName ?? 'You'}

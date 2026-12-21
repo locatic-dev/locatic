@@ -16,11 +16,6 @@ function parseBooleanFlag(value: string | null, fallback: boolean): boolean {
   return fallback
 }
 
-/**
- * `/api/card/u/$username`: live builder card SVG for a public profile,
- * used in GitHub READMEs, Notion, and portfolio embeds. Private or missing
- * profiles return 404.
- */
 export const Route = createFileRoute('/api/card/u/$username')({
   server: {
     handlers: {
@@ -84,8 +79,6 @@ export const Route = createFileRoute('/api/card/u/$username')({
         return new Response(svg, {
           headers: {
             'Content-Type': 'image/svg+xml; charset=utf-8',
-            // Short-lived: privacy changes (hiding a city or links) must
-            // reach embeds quickly.
             'Cache-Control': 'public, max-age=60, s-maxage=60, must-revalidate',
             'Content-Security-Policy': "default-src 'none'",
             'X-Content-Type-Options': 'nosniff',

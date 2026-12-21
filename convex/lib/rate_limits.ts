@@ -96,8 +96,6 @@ const rateLimiter = new RateLimiter(components.rateLimiter, {
     period: MINUTE,
     capacity: 20,
   },
-  // Events are created without review, so creation is deliberately scarce:
-  // a builder can start a few events a week, not a feed of them.
   eventCreate: {
     kind: 'fixed window',
     rate: 3,

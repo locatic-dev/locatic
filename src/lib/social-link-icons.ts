@@ -1,23 +1,13 @@
 import type { SocialLinkPlatform } from '@/lib/social-links'
 
-/**
- * Monochrome 24×24 glyph data for each link platform, shared by the React
- * icon and the builder card SVG renderer. Brand marks are copied from Simple
- * Icons 16.39.0 (CC0 1.0, https://simpleicons.org) so the app does not ship
- * the full icon set; LinkedIn (withdrawn from Simple Icons) and the website
- * globe are drawn here, as is a Kaggle monogram.
- */
 export type SocialIconGlyph = {
   path: string
-  /** `stroke` glyphs are outlines drawn with a 2px stroke, not filled. */
   mode: 'fill' | 'stroke'
 }
 
 const LINKEDIN_PATH =
   'M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0Z'
 
-// Simple Icons ships Kaggle as a wordmark, unreadable at icon size; this is
-// the lowercase "k" monogram instead.
 const KAGGLE_PATH =
   'M5.5 1h3.2v13.1L15.9 7h4.3l-7.3 7.1L20.8 23h-4.2l-6-7.2-1.9 1.9V23H5.5Z'
 

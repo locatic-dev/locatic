@@ -107,7 +107,6 @@ describe('tags', () => {
       'located/beta',
       'nocity/alpha',
     ])
-    // A city filter keeps only that city's members.
     const scoped = await t.query(api.tags.listProjects, {
       tag: 'hackx-2026',
       cityIds: [cities.bengaluru],
@@ -116,7 +115,6 @@ describe('tags', () => {
     expect(scoped.page.map((project) => project.fullName)).toEqual([
       'located/beta',
     ])
-    // Hidden projects never hold tag rows, so they do not count either.
     expect(
       await t.query(api.tags.summary, { tag: 'hackx-2026' }),
     ).toMatchObject({ tag: 'hackx-2026', projectCount: 3 })
@@ -253,7 +251,6 @@ describe('events', () => {
     await seedUser(t, { username: 'alice', cityId: null })
     await seedUser(t, { username: 'bob', cityId: null })
     const event = await createEvent({
-      // Duplicates, a leading @ and the creator are all fine.
       coOrganizerUsernames: ['alice', '@bob', 'alice', 'org'],
     })
     expect(event.organizers.map((person) => person.username).sort()).toEqual([
@@ -280,7 +277,6 @@ describe('events', () => {
       /No Locatic builder named @a1/,
     )
 
-    // A rejected create leaves no event behind.
     expect(await t.run((ctx) => ctx.db.query('events').collect())).toEqual([])
   })
 
@@ -401,7 +397,6 @@ describe('events', () => {
     let project = await t.run((ctx) => ctx.db.get(projectId))
     expect(project?.locatic.tags).toEqual(['react', 'buildweekend26'])
 
-    // Builders can add their own tags next to the event's.
     await as(t, 'tagger').mutation(api.projects.updateTopics, {
       projectId,
       topics: [...project!.locatic.tags, 'ai', 'devtools'],
@@ -416,7 +411,6 @@ describe('events', () => {
     expect(await tagPage(t, 'buildweekend26')).toEqual(['tagger/tagger-app'])
     expect(await tagPage(t, 'devtools')).toEqual(['tagger/tagger-app'])
 
-    // Opting out leaves the topics alone.
     const second = await seedProject(t, { ownerId: userId, name: 'second' })
     await expect(
       as(t, 'tagger').mutation(api.events.submit, {
@@ -504,7 +498,6 @@ describe('events', () => {
     const { projectId } = await builder('maker')
     await builder('watcher')
     await as(t, 'watcher').mutation(api.events.join, { eventId: empty._id })
-    // The organizer submitting their own project does not keep the event.
     await as(t, 'org').mutation(api.events.submit, {
       eventId: self._id,
       projectId: orgProject!._id,
@@ -514,7 +507,6 @@ describe('events', () => {
       projectId,
     })
 
-    // A day short of the grace period: all stay.
     vi.setSystemTime(empty.submissionDeadline + EMPTY_EVENT_GRACE_MS - DAY_MS)
     expect(await t.mutation(internal.events.purgeInactive, {})).toEqual({
       deleted: 0,
@@ -538,7 +530,6 @@ describe('events', () => {
     ])
     expect(leftovers.every((row) => row.eventId === used._id)).toBe(true)
 
-    // Retained events are skipped until something could change that.
     expect(await t.mutation(internal.events.purgeInactive, {})).toEqual({
       deleted: 0,
       retained: 0,
@@ -561,7 +552,6 @@ describe('events', () => {
       retained: 1,
     })
 
-    // Making the only outside submitter an organizer takes the reason away.
     await as(t, 'org').mutation(api.events.addOrganizer, {
       eventId: event._id,
       username: 'maker',
@@ -641,7 +631,6 @@ describe('events', () => {
       }),
     ).rejects.toThrow(/too long ago/)
 
-    // Long after it ran, an unchanged start still saves.
     vi.setSystemTime(NOW + 60 * DAY_MS)
     await edit({ description: 'Thanks for coming.' })
   })

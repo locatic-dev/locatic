@@ -19,22 +19,10 @@ export const EVENT_LIMITS = {
   maxStartBehindMs: 30 * DAY_MS,
 } as const
 
-/**
- * Listing rules. Events start unlisted and work by link; they join `/events`
- * and Explore once real builders use them: enough distinct builders
- * submitted, or enough participants who have public work on Locatic.
- * Listing is sticky; only deletion takes an event out.
- */
 export const LISTING_MIN_SUBMITTERS = 3
 export const LISTING_MIN_ACTIVE_PARTICIPANTS = 5
-/**
- * Events nobody submitted to leave listings this long after their deadline,
- * and `events.purgeInactive` then deletes them for good.
- */
 export const EMPTY_EVENT_GRACE_MS = 14 * DAY_MS
-/** Explore shows upcoming events only this close to their start. */
 export const UPCOMING_WINDOW_MS = 14 * DAY_MS
-/** "Recently ended" in Explore. */
 export const RECENTLY_ENDED_MS = 14 * DAY_MS
 
 export type EventPhase = 'upcoming' | 'live' | 'submissions' | 'ended'
@@ -75,7 +63,6 @@ export function meetsListingThreshold(
   )
 }
 
-/** The listing fields after a count change: listing only ever turns on. */
 export function nextListingState(event: Doc<'events'>, now: number) {
   if (event.isListed || event.deletedAt !== null) {
     return null
@@ -85,7 +72,6 @@ export function nextListingState(event: Doc<'events'>, now: number) {
     : null
 }
 
-/** Whether a listed event still belongs in public lists at `now`. */
 export function isFreshForListings(event: Doc<'events'>, now: number) {
   if (!event.isListed || event.deletedAt !== null) {
     return false
@@ -100,7 +86,6 @@ export function isEventPubliclyReadable(event: Doc<'events'> | null) {
   return Boolean(event && event.deletedAt === null)
 }
 
-/** Listed events using a tag, newest first; unlisted ones work by link only. */
 export async function listEventsForTag(
   db: DatabaseReader,
   tag: string,
@@ -122,7 +107,6 @@ function hostMatches(host: string, domain: string) {
   return host === domain || host.endsWith(`.${domain}`)
 }
 
-/** An https link with its kind, or a ConvexError naming what is wrong. */
 export function normalizeEventLink(rawUrl: string, rawTitle: string | null) {
   const trimmed = rawUrl.trim()
   let url: URL
@@ -179,14 +163,12 @@ export type EventInput = {
   links: Array<{ url: string; title: string | null }>
 }
 
-/** Validates and normalizes an event form; throws a ConvexError per issue. */
 export function normalizeEventInput(
   input: EventInput,
   now: number,
   {
     previousStartsAt,
   }: {
-    /** On update: the stored start, which may stay where it is. */
     previousStartsAt?: number
   } = {},
 ) {
@@ -229,8 +211,6 @@ export function normalizeEventInput(
       'Submissions can stay open at most 30 days after the event',
     )
   }
-  // A new or moved start must sit within the creation window; an update
-  // that keeps the start may save an event that has long since begun.
   const startMoved = startsAt !== previousStartsAt
   if (startMoved && startsAt - now > EVENT_LIMITS.maxStartAheadMs) {
     throw new ConvexError('Events can start at most a year ahead')
@@ -307,11 +287,9 @@ export async function deleteSubmission(
     },
     now,
   )
-  // It may have been the submission that kept the event; recheck it.
   await clearEventRetention(ctx, event)
 }
 
-/** Makes `events.purgeInactive` check the event again on its next run. */
 export async function clearEventRetention(
   ctx: MutationCtx,
   event: Doc<'events'>,

@@ -1129,12 +1129,6 @@ export const syncContributions = action({
   },
 })
 
-/**
- * Records the commit a project was at when it was submitted to an event:
- * the newest default-branch commit at or before the submission time. Uses
- * the submitter's GitHub token when available, else the public API; a
- * failure leaves `commitSha` null rather than retrying.
- */
 export const recordEventSubmissionCommit = internalAction({
   args: { submissionId: v.id('event_submissions') },
   handler: async (ctx, args) => {

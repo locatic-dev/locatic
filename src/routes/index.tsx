@@ -70,8 +70,6 @@ function LandingPage() {
     <div className="min-h-dvh overflow-x-clip bg-canvas text-text">
       <PublicHeader
         navStart={
-          // Phones keep the header on one row; the page body and footer
-          // both link to About.
           <Button
             asChild
             variant="ghost"

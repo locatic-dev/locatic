@@ -22,7 +22,6 @@ export function PublicProfileProjectsList<TProject extends ProjectCardPreview>({
   renderTopLeftSlot,
   retrySync,
 }: {
-  /** Tighter rows with one-line descriptions, for profile summaries. */
   compact?: boolean
   projects: TProject[]
   /** Per-card control in the card's top-left slot, e.g. the owner's pin toggle. */

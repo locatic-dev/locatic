@@ -262,8 +262,6 @@ export function ProjectOwnerCard({
       <SocialLinks
         githubUsername={detail.owner.githubUsername}
         links={detail.owner.socialLinks}
-        // Pull the first 32px icon box left so its glyph lines up with the
-        // card's content edge.
         className="mt-1 -ml-2"
       />
     </div>

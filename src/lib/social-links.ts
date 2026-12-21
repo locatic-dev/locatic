@@ -1,14 +1,3 @@
-/**
- * Social and developer-platform links a builder can add to their profile.
- *
- * One registry drives input normalization, safe outbound hrefs, the short
- * label shown next to each icon (profile, builder card) and the settings form.
- * Stored values are handles for handle-based platforms and https URLs for the
- * rest; hrefs are always rebuilt from the registry so a stored value can never
- * become a script or off-platform link.
- */
-
-/** Platforms a member can add, in display order. GitHub is verified and separate. */
 export const SOCIAL_LINK_PLATFORMS = [
   'x',
   'linkedin',
@@ -39,16 +28,13 @@ export type SocialLinkValues = Partial<
 
 type HandlePlatformConfig = {
   kind: 'handle'
-  /** Hosts whose profile URLs are accepted and reduced to the handle. */
   hosts: readonly string[]
-  /** Path prefix before the handle on those hosts, e.g. `/u/` or `/@`. */
   pathPrefixes: readonly string[]
   href: (handle: string) => string
 }
 
 type UrlPlatformConfig = {
   kind: 'url'
-  /** When set, only URLs on these hosts (or their subdomains) are allowed. */
   hosts?: readonly string[]
 }
 
@@ -59,10 +45,7 @@ type PlatformConfig = {
   placeholder: string
 } & (HandlePlatformConfig | UrlPlatformConfig | MastodonPlatformConfig)
 
-// Handles on every supported platform fit this; anything else (spaces,
-// slashes, query strings) is rejected at input time.
 const HANDLE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
-// LinkedIn custom profile slugs: letters, digits and hyphens only.
 const LINKEDIN_SLUG_PATTERN = /^[A-Za-z0-9][A-Za-z0-9-]{2,99}$/
 
 function handlePlatform(
@@ -223,7 +206,6 @@ function normalizeTrimmed(value: string) {
   return value.trim()
 }
 
-/** `host` is `domain` itself or one of its subdomains (`www.`, `in.`, …). */
 function isHostOf(host: string, domains: readonly string[]) {
   const lower = host.toLowerCase()
   return domains.some(
@@ -231,7 +213,6 @@ function isHostOf(host: string, domains: readonly string[]) {
   )
 }
 
-/** Legacy loose handle cleanup for X and Bluesky values. */
 export function normalizeHandle(value: string) {
   const trimmed = normalizeTrimmed(value)
   if (!trimmed) return null
@@ -266,7 +247,6 @@ export function normalizeHttpsUrl(value: string) {
   }
 }
 
-/** Reduces a pasted profile URL (or `@handle`) to the bare handle. */
 function extractHandle(config: HandlePlatformConfig, value: string) {
   const trimmed = normalizeTrimmed(value)
   if (!trimmed) return null
@@ -300,7 +280,6 @@ function extractHandle(config: HandlePlatformConfig, value: string) {
   return HANDLE_PATTERN.test(handle) ? handle : null
 }
 
-/** `user@instance.social`, from `@user@instance.social` or `https://instance.social/@user`. */
 function normalizeMastodon(value: string) {
   const trimmed = normalizeTrimmed(value)
   if (!trimmed) return null
@@ -319,15 +298,10 @@ function normalizeMastodon(value: string) {
   return `${pathMatch[1]}@${url.hostname.toLowerCase()}`
 }
 
-/**
- * Normalizes what a member typed into the stored form: a bare handle, an
- * https URL, or `user@instance` for Mastodon. Null when empty or invalid.
- */
 export function normalizeSocialLinkValue(
   platform: SocialPlatform,
   value: string,
 ) {
-  // X and Bluesky keep their historical loose handle behavior.
   if (platform === 'x' || platform === 'bluesky' || platform === 'github') {
     return normalizeHandle(value)
   }
@@ -337,7 +311,6 @@ export function normalizeSocialLinkValue(
   if (config.kind === 'mastodon') return normalizeMastodon(value)
 
   const trimmed = normalizeTrimmed(value)
-  // A bare LinkedIn slug is the common paste; expand it to the profile URL.
   const linkedinSlug = trimmed.replace(/^@/, '')
   if (platform === 'linkedin' && LINKEDIN_SLUG_PATTERN.test(linkedinSlug)) {
     return `https://www.linkedin.com/in/${linkedinSlug}`
@@ -351,7 +324,6 @@ export function normalizeSocialLinkValue(
   return href
 }
 
-/** Safe outbound href for a stored value, or null when it cannot be trusted. */
 export function socialLinkHref(
   platform: SocialPlatform,
   value: string | null | undefined,
@@ -371,17 +343,12 @@ export function socialLinkHref(
   }
 
   const href = normalizeHttpsUrl(value)
-  // A platform icon must not front an arbitrary site.
   if (href && config.hosts && !isHostOf(new URL(href).hostname, config.hosts)) {
     return null
   }
   return href
 }
 
-/**
- * Short text shown beside a platform icon: the handle, the site host, or the
- * last meaningful path segment of a profile URL.
- */
 export function socialLinkDisplayLabel(
   platform: SocialLinkPlatform,
   value: string | null | undefined,
@@ -400,7 +367,6 @@ export function socialLinkDisplayLabel(
     return path ? `${host}${path}` : host
   }
 
-  // linkedin.com/in/<slug>, stackoverflow.com/users/<id>/<slug>
   const segments = url.pathname.split('/').filter(Boolean)
   return segments.at(-1) ?? host
 }
@@ -411,7 +377,6 @@ export type ResolvedSocialLink = {
   label: string
 }
 
-/** Every link with a safe href, in registry order. */
 export function resolveSocialLinks(
   links: SocialLinkValues | null | undefined,
 ): ResolvedSocialLink[] {

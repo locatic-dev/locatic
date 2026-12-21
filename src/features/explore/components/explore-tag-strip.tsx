@@ -9,7 +9,6 @@ import { CalendarDays, Hash } from '@/lib/icons'
 const chipClass =
   'inline-flex min-h-8 shrink-0 items-center gap-1 rounded-pill border border-line px-2.5 font-mono text-meta text-text-muted transition-colors hover:border-line-strong hover:text-text pointer-coarse:min-h-11'
 
-/** Header for a `#tag` search: results are global, the tag page has more. */
 function TagSearchHeader({ tag }: { tag: string }) {
   const { data: summary } = useQuery(tagSummaryQueryOptions(tag))
   const count = summary?.projectCount ?? 0
@@ -30,7 +29,6 @@ function TagSearchHeader({ tag }: { tag: string }) {
   )
 }
 
-/** Trending tags and a way into events, above the project feed. */
 function TrendingTags() {
   const { data: trending = [] } = useQuery(trendingTagsQueryOptions(8))
   return (

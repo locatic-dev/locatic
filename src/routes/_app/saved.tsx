@@ -21,11 +21,6 @@ export const Route = createFileRoute('/_app/saved')({
   component: SavedPage,
 })
 
-/**
- * Mirrors `ProjectCard` `variant="row"` inside `cardSheetClass`: author line,
- * title, two description lines, the metadata strip and the action row, so
- * the first page lands where the skeleton was.
- */
 function SavedProjectRowSkeleton() {
   return (
     <div className="@container flex flex-col gap-3 bg-surface px-5 py-4">

@@ -54,7 +54,6 @@ export function PublicHeader({
       </Link>
       <nav
         aria-label="Site"
-        // Tighter on phones so logo + explore + sign in + sign up fit one row.
         className="flex flex-wrap items-center gap-1 font-mono text-label text-text-muted sm:gap-2"
       >
         {navStart}

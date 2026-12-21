@@ -25,13 +25,11 @@ export interface ProfileCardLanguage {
 
 export interface ProfileCardLink {
   platform: SocialLinkPlatform
-  /** Handle or host shown beside the icon. */
   label: string
 }
 
 export interface ProfileCardContributions {
   total: number
-  /** Up to 104 cells (26 columns × 4 rows) with intensity levels 0..4. */
   levels: number[]
 }
 
@@ -102,8 +100,6 @@ const MAX_CARD_PROJECTS = 3
 const MAX_CARD_LANGUAGES = 4
 const MAX_CARD_LINKS = 5
 
-// Exact sRGB equivalents for Locatic's dark OKLCH design tokens (src/styles.css)
-// so exported SVGs/PNGs match the in-app theme cleanly across SVG renderers.
 const THEME_PALETTES: Record<
   ThemeId,
   {
@@ -288,8 +284,6 @@ function sampleContributionHeatmap(
   )
   const maxCount = Math.max(...allCounts, 1)
 
-  // Condense each week's 7 days into 4 visual buckets so the 26x4 heatmap
-  // reads crisply inside both 1200x630 and 900x900 cards.
   const levels: number[] = []
   const paddedWeeks: Array<Array<{ count: number }>> = []
   const padCount = Math.max(0, HEATMAP_COLS - recentWeeks.length)
@@ -410,8 +404,6 @@ export function buildProfileCardMarkdown(
 ): string {
   const profileUrl = buildProfileShareUrl(data.githubUsername)
   const imageUrl = buildProfileCardSvgUrl(data.githubUsername, options)
-  // Brackets, parens and backticks in a display name would end the alt
-  // text or the link early in the pasted markdown.
   const name = data.displayName.replace(/[[\]()`]/g, '').trim()
   const alt = `${name || data.githubUsername} (@${data.githubUsername}) on Locatic`
   return `[![${alt}](${imageUrl})](${profileUrl})`
@@ -459,15 +451,10 @@ function resolveStatusBadge(status: string | null): {
   return { label, ...palette }
 }
 
-/** Approximate advance width of a Geist Mono glyph at `fontSize`. */
 function monoTextWidth(text: string, fontSize: number) {
   return text.length * fontSize * 0.6
 }
 
-/**
- * Pure SVG renderer for a builder card.
- * Shared by the `/api/card/u/$username` endpoint and client-side PNG export.
- */
 export function renderProfileCardSvg(
   data: ProfileCardData,
   options: ProfileCardOptions,
@@ -500,7 +487,6 @@ export function renderProfileCardSvg(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeXml(`${data.displayName} (@${data.githubUsername}) builder card on Locatic`)}">`,
   )
 
-  // Canvas background & card shell
   parts.push(
     `<rect width="${width}" height="${height}" fill="${SVG_SURFACE.bg}"/>`,
   )
@@ -508,7 +494,6 @@ export function renderProfileCardSvg(
     `<rect x="${cardX}" y="${cardY}" width="${cardW}" height="${cardH}" rx="10" fill="${SVG_SURFACE.surface}" stroke="${SVG_SURFACE.border}" stroke-width="1.5"/>`,
   )
 
-  // Footer background + hairline
   const footerY = cardY + cardH - footerH
   parts.push(
     `<path d="M ${cardX + 1} ${footerY} H ${cardX + cardW - 1} V ${cardY + cardH - 10} Q ${cardX + cardW - 1} ${cardY + cardH - 1} ${cardX + cardW - 10} ${cardY + cardH - 1} H ${cardX + 10} Q ${cardX + 1} ${cardY + cardH - 1} ${cardX + 1} ${cardY + cardH - 10} Z" fill="${SVG_SURFACE.chrome}"/>`,
@@ -517,7 +502,6 @@ export function renderProfileCardSvg(
     `<line x1="${cardX}" y1="${footerY}" x2="${cardX + cardW}" y2="${footerY}" stroke="${SVG_SURFACE.border}" stroke-width="1"/>`,
   )
 
-  // Top strip: Locatic pin + BUILDER CARD eyebrow + optional City pill
   const topY = cardY + 34
   parts.push(
     `<g transform="translate(${innerX}, ${topY - 14}) scale(0.95)"><path fill="${theme.accent}" fill-rule="evenodd" clip-rule="evenodd" d="${LOCATIC_MARK_PATH}"/></g>`,
@@ -541,7 +525,6 @@ export function renderProfileCardSvg(
     )
   }
 
-  // Identity row
   const idY = topY + 62
   const avatarR = 32
   const avatarCx = innerX + avatarR
@@ -596,7 +579,6 @@ export function renderProfileCardSvg(
     cursorY += 8
   }
 
-  // Links row: platform glyph + handle, as many as fit on one line.
   if (showLinks) {
     const iconSize = 15
     const fontSize = 14
@@ -622,13 +604,11 @@ export function renderProfileCardSvg(
     cursorY += 30
   }
 
-  // Pinned / shipped repos section
   if (showRepos) {
     const repos = data.pinnedProjects.slice(0, MAX_CARD_PROJECTS)
     const gap = 14
     const cols = isSquare ? 1 : repos.length
     const repoW = isSquare ? innerW : (innerW - gap * (cols - 1)) / cols
-    // The links row borrows its height from the repo tiles.
     const repoH = isSquare ? (showLinks ? 88 : 96) : showLinks ? 108 : 126
     const repoGap = isSquare ? (showLinks ? 8 : 10) : 0
 
@@ -673,16 +653,11 @@ export function renderProfileCardSvg(
     cursorY += isSquare ? repos.length * (repoH + repoGap) + 12 : repoH + 26
   }
 
-  // Bottom proof row: heatmap + language stack bar. Heights are measured so
-  // the stack (stacked under the heatmap on square cards) never overlaps it
-  // and the block always clears the footer.
   const hasLanguages = data.languages.length > 0
   const heatW = isSquare || !hasLanguages ? innerW : Math.round(innerW * 0.56)
   const cellGap = 4
   const stackH = hasLanguages ? 62 : 0
   const stackBelowHeatmap = isSquare && showHeatmap && hasLanguages
-  // Square cards stack the language bar under the heatmap, so cells shrink
-  // when the repos above leave less room; never below 12px.
   const heightBoundCell = stackBelowHeatmap
     ? Math.floor(
         (footerY - 22 - (cursorY + 6) - 24 - 22 - stackH + cellGap) /
@@ -757,7 +732,6 @@ export function renderProfileCardSvg(
       legendX += itemW + 8
     }
 
-    // Proportional language bar
     const barY = stackY + 56
     const barGap = 3
     const totalPct = data.languages.reduce((sum, l) => sum + l.pct, 0) || 100
@@ -778,7 +752,6 @@ export function renderProfileCardSvg(
     })
   }
 
-  // Footer text
   const footerTextY = footerY + 36
   const repoWord = data.projectsCount === 1 ? 'shipped repo' : 'shipped repos'
   const footerLeftParts = [

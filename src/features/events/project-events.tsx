@@ -4,10 +4,6 @@ import type { Id } from '../../../convex/_generated/dataModel'
 import { CalendarDays } from '@/lib/icons'
 import { projectEventsQueryOptions } from './queries'
 
-/**
- * The events a project was submitted to, on its page: each links to the
- * event and its gallery. Renders nothing for projects never submitted.
- */
 export function ProjectEvents({ projectId }: { projectId: Id<'projects'> }) {
   const { data: events = [] } = useQuery(projectEventsQueryOptions(projectId))
   if (events.length === 0) return null

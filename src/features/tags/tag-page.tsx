@@ -105,10 +105,6 @@ function TagProjectsSkeleton() {
   )
 }
 
-/**
- * Every builder's projects with one tag, newest tag first. Builders without a
- * city appear here too: adding the tag is what they opted into.
- */
 export function TagPageView({
   tag,
   summary,

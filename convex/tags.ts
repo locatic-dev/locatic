@@ -32,10 +32,6 @@ const TREND_MIN_OWNERS = 2
 const TRENDING_SIZE = 12
 const SUGGEST_SCAN_LIMIT = 40
 
-/**
- * Tags so broad they say nothing about what was built. They still work as
- * tags and tag pages; they are only kept out of the trending list.
- */
 const GENERIC_TOPICS = new Set([
   'ai',
   'api',
@@ -86,12 +82,6 @@ async function loadEligibleTagProject(
   return { project, owner }
 }
 
-/**
- * Projects tagged `#tag`, newest tag first. Global by default: owners
- * without a city still appear, because the tag is what they opted into.
- * `cityIds` narrows to members of those cities. Pages can come back short
- * when rows fail the live eligibility check.
- */
 export const listProjects = query({
   args: {
     tag: v.string(),
@@ -157,7 +147,6 @@ const tagEventValidator = v.object({
   submissionCount: v.number(),
 })
 
-/** Header facts for a tag page; null when nothing uses the tag. */
 export const summary = query({
   args: { tag: v.string() },
   returns: v.union(
@@ -199,7 +188,6 @@ const topicCountValidator = v.object({
   projectCount: v.number(),
 })
 
-/** Autocomplete: existing tags starting with `prefix`, most used first. */
 export const suggest = query({
   args: { prefix: v.string(), limit: v.optional(v.number()) },
   returns: v.array(topicCountValidator),
@@ -224,7 +212,6 @@ export const suggest = query({
   },
 })
 
-/** Tags picking up new projects this week, from the hourly refresh. */
 export const trending = query({
   args: { limit: v.optional(v.number()) },
   returns: v.array(
@@ -264,8 +251,6 @@ export function scoreTrendingTopics(
   return [...byTopic.entries()]
     .filter(([, entry]) => entry.owners.size >= TREND_MIN_OWNERS)
     .map(([topic, entry]) => {
-      // Recent use, weighted by how much of the tag's use is recent: a new
-      // event tag outranks an old tag that gained the same few projects.
       const total = Math.max(totalsByTopic.get(topic) ?? entry.count, 1)
       const recentShare = Math.min(entry.count / total, 1)
       return {
@@ -331,12 +316,6 @@ export const refreshTrending = internalMutation({
   handler: async (ctx) => await refreshTrendingTopics(ctx, Date.now()),
 })
 
-/**
- * One-off, resumable backfill for the tag index: re-derives each project's
- * `exploreOwner` (owners without a city became globally eligible) and seeds
- * `project_topics`/`topics`. Run once after deploy:
- * `npx convex run tags:backfillTopicIndex`.
- */
 export const backfillTopicIndex = internalMutation({
   args: {
     cursor: v.optional(v.union(v.string(), v.null())),

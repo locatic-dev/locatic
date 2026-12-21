@@ -224,7 +224,6 @@ describe('builder card links', () => {
       ...base,
       socialLinks: { leetcode: 'grace<lc>' },
     })
-    // Handles that fail validation at input time are still escaped on render.
     const svg = renderProfileCardSvg(data, DEFAULT_PROFILE_CARD_OPTIONS)
     expect(svg).toContain('grace&lt;lc&gt;')
     expect(svg).toContain('BUILDER CARD')

@@ -9,10 +9,6 @@ import { cn } from '@/lib/utils'
 
 export type { SocialLinkValues }
 
-/**
- * GitHub plus every member-added platform as icons (the handle in a tooltip),
- * and the website as a label.
- */
 export function SocialLinks({
   githubUsername,
   links,
@@ -32,12 +28,10 @@ export function SocialLinks({
             label: 'github profile' as string | undefined,
             title: `github: ${githubUsername}`,
             content: <SocialIcon platform="github" size={16} />,
-            // Derived from the verified GitHub account, not typed by the member.
             userSupplied: false,
           },
         ]
       : []),
-    // The website renders as a text label, so it trails the icons.
     ...resolveSocialLinks(links)
       .sort(
         (a, b) =>

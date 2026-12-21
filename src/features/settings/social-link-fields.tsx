@@ -11,7 +11,6 @@ import {
 } from '@/lib/social-links'
 import { cn } from '@/lib/utils'
 
-/** Always listed in settings; every other platform is added on demand. */
 const CORE_PLATFORMS: ReadonlySet<SocialLinkPlatform> = new Set([
   'x',
   'linkedin',
@@ -34,7 +33,6 @@ export function SocialLinkFields({
   fieldClassName?: string
   labelClassName?: string
 }) {
-  // Platforms added this session stay visible while their field is empty.
   const [added, setAdded] = useState<ReadonlySet<SocialLinkPlatform>>(
     () => new Set(),
   )
@@ -84,8 +82,6 @@ export function SocialLinkFields({
             <label htmlFor={id} className={labelClassName}>
               {label}
             </label>
-            {/* Platform glyph as a prefix; added platforms get a remove
-                button at the trailing edge, so every field is full width. */}
             <div className="relative">
               <SocialIcon
                 platform={platform}

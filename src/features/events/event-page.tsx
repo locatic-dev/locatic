@@ -107,7 +107,6 @@ function linkHost(url: string): string | null {
 }
 
 function EventLinks({ links }: { links: EventPagePayload['links'] }) {
-  // A malformed stored URL skips its row instead of breaking the page.
   const rows = links.flatMap((link) => {
     const host = linkHost(link.url)
     return host ? [{ link, host }] : []
@@ -309,7 +308,6 @@ function GalleryRow({
       <ProjectCard
         variant="row"
         className="pt-2"
-        // Every card here is from this event; the event link would repeat it.
         project={{ ...toProjectCardData(project), event: null }}
         authorLink={{
           username: project.authorHandle,
@@ -395,10 +393,6 @@ function Participants({ event }: { event: EventPagePayload }) {
   )
 }
 
-/**
- * An event's page: what it is, where it lives elsewhere (Luma, Devpost),
- * who runs it, who takes part, and the gallery of submitted projects.
- */
 export function EventPageView({
   event,
   initialSubmitOpen = false,
@@ -409,8 +403,6 @@ export function EventPageView({
   const shouldOpenSubmit =
     initialSubmitOpen && event.submission.allowed && event.viewer !== null
   const [submitOpen, setSubmitOpen] = useState(shouldOpenSubmit)
-  // `?submit=1` can arrive after mount (client navigation, or the viewer
-  // loading in after sign-in): open the dialog whenever it turns true.
   const [openedFor, setOpenedFor] = useState(shouldOpenSubmit)
   if (shouldOpenSubmit !== openedFor) {
     setOpenedFor(shouldOpenSubmit)

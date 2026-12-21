@@ -31,7 +31,6 @@ export type SettingsAccountFormInput = {
   bio: string
   buildStatus: BuildStatus
   cityId: string | null
-  /** Raw text per platform; a missing platform counts as empty. */
   links: Partial<Record<SocialLinkPlatform, string>>
 }
 
@@ -47,9 +46,6 @@ export function getSettingsAccountStateFromViewer(
   viewer: SettingsAccountViewerSnapshot,
 ): SettingsAccountFormState {
   return {
-    // Normalized like the form side, so a stored value the form would
-    // rewrite (a padded name, a profile URL kept as a username) is not
-    // reported as an unsaved change.
     displayName: viewer.displayName.trim(),
     bio: viewer.bio.trim(),
     buildStatus: viewer.buildStatus,
@@ -94,7 +90,6 @@ export function getSettingsDirty(
   )
 }
 
-/** A message per platform whose non-empty input could not be normalized. */
 export function getSettingsLinkErrors(
   links: Partial<Record<SocialLinkPlatform, string>>,
 ): Partial<Record<SocialLinkPlatform, string>> {
@@ -112,7 +107,6 @@ export function getSettingsLinkErrors(
   return errors
 }
 
-/** The settings form state as the `updateProfile` mutation stores it. */
 export function toStoredSocialLinks(
   githubUsername: string,
   links: SettingsSocialLinks,

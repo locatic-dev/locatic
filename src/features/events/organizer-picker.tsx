@@ -6,30 +6,21 @@ import { LxAvatar } from '@/components/ui/lx-avatar'
 import { builderSearchQueryOptions } from '@/integrations/convex/query-options'
 import { Plus, Search, X } from '@/lib/icons'
 
-/** A builder picked as an organizer: enough to show them and add them. */
 export type OrganizerCandidate = {
   username: string
   displayName: string
   avatarUrl: string | null
 }
 
-/** Mirrors `EVENT_LIMITS.organizersMax` in convex/lib/events (client code can't import it). */
 export const MAX_EVENT_ORGANIZERS = 5
 
 const SUGGESTION_LIMIT = 6
 
-/** GitHub's username rules: letters, digits and single inner hyphens. */
 const GITHUB_USERNAME = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i
 
 const sameUsername = (a: string, b: string) =>
   a.toLowerCase() === b.toLowerCase()
 
-/**
- * Search builders by name or GitHub username and pick one as an organizer.
- * Suggestions come from Explore's builder search, so builders hidden from
- * Explore never show; typing an exact username still offers "add @name",
- * which the server checks when it is added.
- */
 export function OrganizerPicker({
   id,
   label,
@@ -41,7 +32,6 @@ export function OrganizerPicker({
   id?: string
   label: string
   describedBy?: string
-  /** Usernames already organizing, left out of the suggestions. */
   exclude: string[]
   onPick: (candidate: OrganizerCandidate) => void
   placeholder?: string
@@ -120,7 +110,6 @@ export function OrganizerPicker({
       return
     }
     if (event.key === 'Enter') {
-      // Enter never submits the surrounding form from here.
       event.preventDefault()
       if (active) pick(active)
     }
@@ -169,7 +158,6 @@ export function OrganizerPicker({
           id={listboxId}
           role="listbox"
           aria-label={label}
-          // Keeps focus in the input on option presses; blur closes the list.
           onMouseDown={(event) => event.preventDefault()}
           className="absolute left-0 z-10 mt-1 max-h-72 w-full overflow-y-auto rounded-card border border-line bg-surface shadow-floating"
         >
@@ -234,7 +222,6 @@ export function OrganizerPicker({
   )
 }
 
-/** One organizer: avatar, name and @username, with an optional remove. */
 export function OrganizerRow({
   person,
   onRemove,
@@ -271,7 +258,6 @@ export function OrganizerRow({
   )
 }
 
-/** Co-organizers chosen while creating an event; saved with it. */
 export function CoOrganizerField({
   id,
   value,
@@ -281,9 +267,7 @@ export function CoOrganizerField({
 }: {
   id: string
   value: OrganizerCandidate[]
-  /** How many besides the creator. */
   max: number
-  /** Left out of the suggestions: the creator organizes already. */
   creatorUsername?: string
   onChange: (next: OrganizerCandidate[]) => void
 }) {

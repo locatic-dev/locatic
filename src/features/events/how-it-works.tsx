@@ -9,14 +9,6 @@ import { TagLink } from '@/components/ui/tag-link'
 import { normalizeTag } from '@/features/tags/tag'
 import { CircleHelp } from '@/lib/icons'
 
-/*
- * Plain-language event rules, shared by the event form and the event page.
- * Field-specific rules sit in a "?" next to the field; only rules with no
- * field of their own (taking part, discovery) get the section below. Keep
- * them in step with `convex/events.ts` and `convex/lib/events.ts`.
- */
-
-/** The event tag as a link, or plain "the tag" while the draft has none. */
 function TagText({ tag }: { tag: string }) {
   const normalized = normalizeTag(tag)
   return normalized ? (
@@ -67,15 +59,8 @@ function RuleList({ items }: { items: ReactNode[] }) {
   )
 }
 
-/** A "?" button that opens a field's rules. */
-/** How long a hover-opened tip waits before closing, so the pointer can reach it. */
 const HOVER_CLOSE_DELAY_MS = 150
 
-/*
- * Opens on mouse hover and on click. Hover-opened tips close when the pointer
- * leaves both the "?" and the tip; clicking pins one open until Escape or an
- * outside click. Touch and keyboard open it by tapping or Enter, as before.
- */
 export function HelpTip({
   label,
   items,
@@ -121,7 +106,6 @@ export function HelpTip({
         onPointerEnter={hoverIn}
         onPointerLeave={hoverOut}
         onClick={(event) => {
-          // A click on a hover-opened tip pins it instead of closing it.
           if (open && openedByHover.current) {
             event.preventDefault()
             window.clearTimeout(closeTimer.current)
@@ -136,7 +120,6 @@ export function HelpTip({
         className="w-80"
         onPointerEnter={hoverIn}
         onPointerLeave={hoverOut}
-        // Hovering reads the tip; it should not pull focus from the form.
         onOpenAutoFocus={(event) => {
           if (openedByHover.current) event.preventDefault()
         }}
@@ -150,7 +133,6 @@ export function HelpTip({
 
 type RuleGroup = { title: string; items: ReactNode[] }
 
-/** What happens to an event once it exists, for the people creating one. */
 export const organizerGroups: RuleGroup[] = [
   {
     title: 'after you create it',
@@ -174,7 +156,6 @@ export const organizerGroups: RuleGroup[] = [
   },
 ]
 
-/** Taking part, for builders looking at an event. Sits next to its actions. */
 export const participantRules: ReactNode[] = [
   'join to show under builders; submitting joins you too',
   'submit up to 3 of your own visible projects',
@@ -182,7 +163,6 @@ export const participantRules: ReactNode[] = [
   'withdraw your submissions before leaving',
 ]
 
-/** How builders and visitors find an event and its projects. */
 export const discoveryGroups: RuleGroup[] = [
   {
     title: 'discovery',
@@ -197,7 +177,6 @@ export const discoveryGroups: RuleGroup[] = [
   },
 ]
 
-/** The rules with no field or action of their own. */
 export function EventHowItWorks({
   id,
   groups,

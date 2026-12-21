@@ -3,11 +3,6 @@ import { Link } from '@tanstack/react-router'
 import { EventRow } from './event-row'
 import { eventRailQueryOptions } from './queries'
 
-/**
- * Explore's events block: what is on now, starting within two weeks, and
- * galleries that just closed. Renders nothing when there is nothing listed,
- * so a quiet week leaves Explore as it was.
- */
 export function ExploreEventsBlock() {
   const { data } = useQuery(eventRailQueryOptions())
   if (!data) return null

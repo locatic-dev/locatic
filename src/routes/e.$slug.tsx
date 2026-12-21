@@ -15,11 +15,6 @@ import { notFoundSeo, seo, truncateDescription } from '@/lib/seo'
 
 type EventSearch = { submit?: boolean }
 
-/**
- * Public event page (`/e/<slug>`): details, links out to Luma/Devpost,
- * organizers, builders and the project gallery. `?submit=1` opens the
- * submit dialog, so "sign in to submit" lands back on it.
- */
 export const Route = createFileRoute('/e/$slug')({
   validateSearch: (search: Record<string, unknown>): EventSearch =>
     search.submit === 1 || search.submit === '1' || search.submit === true

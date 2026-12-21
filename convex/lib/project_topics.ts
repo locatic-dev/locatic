@@ -6,12 +6,6 @@ import { normalizeProjectTopic } from './topics'
 export const MAX_TOPIC_COUNT = 20
 const MAX_TOPIC_LENGTH = 50
 
-/**
- * The topics a project is indexed under. Unlike `getProjectTopics` this
- * never throws: rows written before the current topic rules (or GitHub
- * topics that break them) drop the invalid entries instead of failing the
- * write that triggered the sync.
- */
 export function indexedProjectTopics(project: Doc<'projects'>): string[] {
   const source = project.locatic.tags.length
     ? project.locatic.tags
@@ -33,7 +27,6 @@ export function indexedProjectTopics(project: Doc<'projects'>): string[] {
   return topics
 }
 
-/** Normalizes a `#tag` or `tag` query; null when it cannot be a topic. */
 export function parseTagQuery(raw: string): string | null {
   const topic = normalizeProjectTopic(raw.trim().replace(/^#+/, ''))
   if (!topic || topic.length > MAX_TOPIC_LENGTH || /^\d+$/.test(topic)) {
@@ -75,12 +68,6 @@ async function adjustTopicCount(
   })
 }
 
-/**
- * Brings `project_topics` (and the `topics` counters) in line with the
- * project's current topics. Hidden projects hold no rows, so a hidden
- * repository's topics never surface in tag pages or autocomplete. Call it
- * after every write that changes topics or visibility.
- */
 export async function syncProjectTopics(
   db: DatabaseWriter,
   project: Doc<'projects'>,
@@ -92,8 +79,6 @@ export async function syncProjectTopics(
   const existing = await db
     .query('project_topics')
     .withIndex('by_project', (query) => query.eq('projectId', project._id))
-    // A project holds at most MAX_TOPIC_COUNT rows; the slack covers rows
-    // written under older rules.
     .take(MAX_TOPIC_COUNT * 3)
   const existingTopics = new Set<string>()
   const removedTopics = new Set<string>()
@@ -144,11 +129,6 @@ export async function removeProjectTopics(
   }
 }
 
-/**
- * Replaces a project's Locatic topics and keeps every denormalized copy in
- * step: the project row, its posts' topic and search fields, and the topic
- * index. Returns the stored project.
- */
 export async function writeProjectTags(
   db: DatabaseWriter,
   project: Doc<'projects'>,

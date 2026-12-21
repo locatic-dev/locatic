@@ -122,7 +122,6 @@ export const projectCardPreviewFields = {
     v.literal('hidden'),
     v.literal('unset'),
   ),
-  // The latest event the project was submitted to, for the card's event link.
   event: v.optional(
     v.union(v.object({ slug: v.string(), name: v.string() }), v.null()),
   ),
@@ -430,10 +429,6 @@ export async function buildProjectCardPreview(
   }
 }
 
-/**
- * The event of a project's most recent submission that still exists. Most
- * projects have none, which costs one empty index read.
- */
 async function latestProjectEvent(
   db: DatabaseReader,
   projectId: Id<'projects'>,

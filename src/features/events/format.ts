@@ -34,10 +34,6 @@ const dayFormat: Intl.DateTimeFormatOptions = {
   timeZone: 'UTC',
 }
 
-/**
- * "Sep 26 – Sep 28, 2026", in UTC so server and browser agree. A range
- * across new year names both years: "Dec 30, 2026 – Jan 2, 2027".
- */
 export function formatEventDates(startsAt: number, endsAt: number) {
   const start = new Date(startsAt)
   const end = new Date(endsAt)
@@ -53,7 +49,6 @@ export function formatEventDates(startsAt: number, endsAt: number) {
     : `${startLabel}, ${startYear} – ${endLabel}, ${year}`
 }
 
-/** "Sep 26, 2026, 14:30 UTC": exact times for deadlines and submissions. */
 export function formatEventTime(timestamp: number) {
   return `${new Date(timestamp).toLocaleString('en-US', {
     month: 'short',
@@ -81,14 +76,12 @@ export function describeEventCounts(event: {
   return `${submissions} · ${people}`
 }
 
-/** A `<input type="datetime-local">` value (local time) for a timestamp. */
 export function toDateTimeLocalValue(timestamp: number) {
   const date = new Date(timestamp)
   const offset = date.getTimezoneOffset() * 60_000
   return new Date(timestamp - offset).toISOString().slice(0, 16)
 }
 
-/** Parses a `datetime-local` value as local time; NaN when empty/invalid. */
 export function fromDateTimeLocalValue(value: string) {
   return value ? new Date(value).getTime() : Number.NaN
 }

@@ -36,10 +36,6 @@ function EventSection({
   )
 }
 
-/**
- * Build events (hackathons, build weekends, ship weeks, demo days). Only
- * events real builders use are listed; new ones work by link until then.
- */
 export function EventsListView({
   isAuthenticated,
 }: {

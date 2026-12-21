@@ -365,7 +365,6 @@ export function createPurgeVisitors(ctx: MutationCtx, user: Doc<'users'>) {
         })
         await cityStats.apply(ctx.db)
         await removeProjectTopics(ctx.db, row._id)
-        // Event galleries drop the project and recount, whoever submitted it.
         const submissions = await ctx.db
           .query('event_submissions')
           .withIndex('by_project', (q) => q.eq('projectId', row._id))
@@ -415,8 +414,6 @@ export function createPurgeVisitors(ctx: MutationCtx, user: Doc<'users'>) {
         .withIndex('by_event', (q) => q.eq('eventId', row.eventId))
         .first()
       const event = await ctx.db.get(row.eventId)
-      // An event nobody organizes any more is retired, and the erased
-      // organizer's words go with it.
       if (!remaining && event && event.deletedAt === null) {
         await ctx.db.patch(event._id, {
           description: '',

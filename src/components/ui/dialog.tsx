@@ -83,7 +83,6 @@ const SheetContent = React.forwardRef<
       )}
       {...props}
     >
-      {/* Phone-only grab handle so the bottom sheet reads as a native sheet. */}
       <div
         aria-hidden="true"
         className="mx-auto -mt-1 mb-1 h-1 w-9 shrink-0 rounded-pill bg-line-strong md:hidden"

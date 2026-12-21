@@ -44,7 +44,6 @@ function NewEventPage() {
         ...toEventMutationArgs(values),
         coOrganizerUsernames: coOrganizers.map((person) => person.username),
       })
-      // Straight to the new event; back skips the filled-in form.
       await navigate({ to: '/e/$slug', params: { slug }, replace: true })
     } catch (createError) {
       setError(getActionErrorMessage(createError))

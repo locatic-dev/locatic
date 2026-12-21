@@ -5,11 +5,6 @@ import { getAccountRecoveryState } from '@/features/viewer/lifecycle'
 import { viewerQueryOptions } from '@/features/viewer/queries'
 import { toSafeRelativeUrl } from '@/lib/safe-redirect'
 
-/**
- * `beforeLoad` for public pages members also open: members who must
- * recover their account or finish onboarding go there first, with this URL
- * as the destination. Visitors pass straight through.
- */
 export async function guardPublicMemberRoute({
   context,
   location,

@@ -868,7 +868,6 @@ export const searchProjects = query({
     }
 
     const rawQ = args.q.trim().toLowerCase()
-    // `#tag` searches the tag index; plain text also matches tags exactly.
     const isTagQuery = rawQ.startsWith('#')
     const normalizedQ = rawQ.replace(/^#+/, '').trim()
     if (!normalizedQ) {

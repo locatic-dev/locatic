@@ -42,7 +42,6 @@ import { tagAvailabilityQueryOptions } from './queries'
 const labelClass = 'mb-1.5 block font-mono text-label text-text-muted'
 const hintClass = 'm-0 mt-1.5 text-meta text-text-muted'
 const MAX_LINKS = 5
-// Kind and where hold a word or two, so they size to their text.
 const compactSelectWrapper = 'w-fit'
 const compactSelect = 'h-9 w-auto pr-8 pl-2.5 pointer-coarse:h-11'
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -63,7 +62,6 @@ export type EventFormValues = {
 }
 
 export function getDefaultEventFormValues(now = Date.now()): EventFormValues {
-  // Next Saturday 10:00 local, for a two-day build weekend.
   const start = new Date(now)
   start.setDate(start.getDate() + ((6 - start.getDay() + 7) % 7 || 7))
   start.setHours(10, 0, 0, 0)
@@ -100,7 +98,6 @@ export function toEventMutationArgs(values: EventFormValues) {
   }
 }
 
-/** The host a link points at, shown as its label until one is typed. */
 function linkHost(raw: string) {
   const trimmed = raw.trim()
   if (!trimmed) return null
@@ -126,7 +123,6 @@ function Field({
   id: string
   label: string
   hint?: ReactNode
-  /** A "?" with the rules this field controls. */
   help?: ReactNode[]
   children: ReactNode
 }) {
@@ -197,10 +193,6 @@ function TagHint({ tag, eventId }: { tag: string; eventId?: Id<'events'> }) {
 
 const noopSubscribe = () => () => {}
 
-/**
- * Whether the browser draws `datetime-local` times on a 24-hour clock, in
- * which case the field gets its own AM/PM marker. False during SSR.
- */
 function useTwentyFourHourClock() {
   return useSyncExternalStore(
     noopSubscribe,
@@ -211,10 +203,6 @@ function useTwentyFourHourClock() {
   )
 }
 
-/**
- * A `datetime-local` input with the picker button outside the box and an
- * AM/PM marker where the browser's calendar icon would sit.
- */
 function DateTimeField({
   id,
   label,
@@ -230,9 +218,6 @@ function DateTimeField({
 }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const twentyFourHour = useTwentyFourHourClock()
-  // Local wall-clock text depends on the browser's time zone (and new-event
-  // defaults on the clock), so the server renders the field empty and the
-  // value appears once hydrated.
   const hydrated = useHydrated()
   const shown = hydrated && Number.isFinite(value)
   const meridiem =
@@ -292,10 +277,6 @@ function DateTimeField({
   )
 }
 
-/**
- * Create/edit form for an event. Dates are entered in local time and stored
- * as timestamps; the event page shows them in UTC.
- */
 export function EventForm({
   initialValues,
   eventId,
@@ -316,7 +297,6 @@ export function EventForm({
   pending: boolean
   tagLocked?: boolean
   onSubmit: (values: EventFormValues) => void
-  /** Co-organizer picker, shown after the links when creating an event. */
   organizers?: ReactNode
   footer?: ReactNode
 }) {

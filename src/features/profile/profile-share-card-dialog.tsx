@@ -202,8 +202,6 @@ export function ProfileShareCardDialog({
     }
   }
 
-  // Native share sheet with the card image attached (mobile, Safari, Edge);
-  // falls back to sharing the link when files are not shareable.
   const handleNativeShare = async () => {
     if (busy) return
     setBusy('share')
@@ -252,7 +250,6 @@ export function ProfileShareCardDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {/* Preview stage */}
         <div className="rounded-card border border-line bg-surface-chrome p-4">
           <ProfileFlexCard
             avatarUrl={avatarUrl}
@@ -261,7 +258,6 @@ export function ProfileShareCardDialog({
           />
         </div>
 
-        {/* Customize: theme, format, sections */}
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div
@@ -347,7 +343,6 @@ export function ProfileShareCardDialog({
           )}
         </div>
 
-        {/* Share */}
         <section
           aria-labelledby="builder-card-share-heading"
           className="flex flex-col gap-3 border-t border-line pt-4"

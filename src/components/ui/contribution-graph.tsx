@@ -44,7 +44,6 @@ const MIN_MONTH_LABEL_GAP = 3
 
 export function ContributionGraph({
   cell = 11,
-  // 2px keeps the year (30px labels + 53 weeks) within a 720px column.
   gap = 2,
   className,
   weeks,
@@ -127,7 +126,6 @@ export function ContributionGraph({
     if (
       month !== lastMonth &&
       cellData.w - lastLabeledWeek >= MIN_MONTH_LABEL_GAP &&
-      // A month starting in the last weeks has no room for its label.
       cellData.w <= 53 - MIN_MONTH_LABEL_GAP
     ) {
       monthLabels.push({
@@ -180,8 +178,6 @@ export function ContributionGraph({
         tabIndex={0}
         className="max-w-full overflow-x-auto overscroll-x-contain"
       >
-        {/* Grows to fill a wider column but never draws below its intrinsic
-            size; narrower columns scroll instead. */}
         <svg
           width={W}
           height={H}

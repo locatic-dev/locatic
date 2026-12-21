@@ -56,7 +56,6 @@ export interface ProjectCardData {
   commentsCount: number
   postsCount?: number
   topics?: string[]
-  /** The latest event the project was submitted to; links to its page. */
   event?: { slug: string; name: string } | null
   forksCount?: number
   authorName: string
@@ -371,8 +370,6 @@ export function ProjectCard({
   const commentActionClassName = cn(
     aboveCover,
     'inline-flex h-7 items-center justify-center gap-1.5 rounded-control px-2 font-mono text-label text-text-muted no-underline transition-colors hover:bg-state-hover hover:text-text pointer-coarse:min-h-11 pointer-coarse:min-w-11',
-    // Without a reaction bar before it, the link starts the row: offset its
-    // padding so the icon lines up with the card's content edge.
     'first:-ml-2',
   )
   const commentAction = onComment ? (

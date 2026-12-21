@@ -538,13 +538,8 @@ export default defineSchema({
       'contributorStats.lastSyncedAt',
     ]),
 
-  // One row per (visible project, topic): the index behind #tag pages and
-  // tag search. Eligibility, city and ranking are read from the live project
-  // and owner, so only topic membership is stored here. See lib/project_topics.ts.
   project_topics: defineTable({
     projectId: v.id('projects'),
-    // A project's owner never changes, so trending can count distinct
-    // builders without loading project rows.
     ownerId: v.id('users'),
     topic: v.string(),
     addedAt: v.number(),
@@ -553,8 +548,6 @@ export default defineSchema({
     .index('by_topic_added', ['topic', 'addedAt'])
     .index('by_added', ['addedAt']),
 
-  // Per-topic counters for autocomplete and trending. `trendScore` is
-  // recomputed hourly by `tags.refreshTrending`; 0 means not trending.
   topics: defineTable({
     topic: v.string(),
     projectCount: v.number(),
@@ -566,9 +559,6 @@ export default defineSchema({
     .index('by_trend', ['trendScore'])
     .index('by_count', ['projectCount']),
 
-  // Build events (hackathons, build weekends, ship weeks, demo days). Anyone
-  // with public work can create one; it stays unlisted until real builders
-  // use it (see lib/events.ts for the listing and hiding rules).
   events: defineTable({
     slug: v.string(),
     name: v.string(),
@@ -587,17 +577,11 @@ export default defineSchema({
     submitterCount: v.number(),
     participantCount: v.number(),
     activeParticipantCount: v.number(),
-    // Legacy: written only by the removed event reports. Nothing reads them;
-    // optional so rows created before the removal still validate.
     reportCount: v.optional(v.number()),
     hiddenAt: v.optional(optionalTimestampValidator),
-    // Listed events appear in /events and Explore; unlisted ones work by link.
     isListed: v.boolean(),
     listedAt: optionalTimestampValidator,
     deletedAt: optionalTimestampValidator,
-    // Set by `events.purgeInactive` once a builder outside the organizers
-    // has submitted; cleared when a submission or organizer change could
-    // take that away, so the next run checks again.
     retainedAt: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
@@ -607,7 +591,6 @@ export default defineSchema({
     .index('by_created_by', ['createdBy'])
     .index('by_listed_ends', ['isListed', 'endsAt'])
     .index('by_listed_starts', ['isListed', 'startsAt'])
-    // Inactive-event purge: not yet retained, deadline long past.
     .index('by_retained_deadline', ['retainedAt', 'submissionDeadline']),
 
   event_organizers: defineTable({
@@ -623,8 +606,6 @@ export default defineSchema({
     eventId: v.id('events'),
     userId: v.id('users'),
     joinedAt: v.number(),
-    // Whether the participant had public work when joining; only these
-    // count toward `activeParticipantCount` and the listing threshold.
     hasPublicWork: v.boolean(),
   })
     .index('by_event_joined', ['eventId', 'joinedAt'])
@@ -636,8 +617,6 @@ export default defineSchema({
     projectId: v.id('projects'),
     submittedBy: v.id('users'),
     submittedAt: v.number(),
-    // Head of the default branch when submitted, recorded by a scheduled
-    // action; null until it lands or when GitHub could not be read.
     commitSha: optionalStringValidator,
     isLate: v.boolean(),
   })

@@ -45,3 +45,4 @@ Run the narrowest relevant check while iterating; run `pnpm ci:quality` for cros
 - Keep accessibility intact: semantic controls, visible focus, labels for inputs, and keyboard operation for interactive UI.
 - Treat schema, auth, privacy, and webhook changes as contract changes: update validation and focused tests together.
 - Playwright separates `*.public.spec.ts` from `*.authenticated.spec.ts`; keep unit tests colocated with the code they cover.
+- Do not add comments. No explanations, justifications, history ("raised to…", "measured at…"), or restatements of what the code does; put reasoning in the commit message or PR. Tool directives (`@vitest-environment`, lint-disable, `@ts-expect-error`) are the only exception.

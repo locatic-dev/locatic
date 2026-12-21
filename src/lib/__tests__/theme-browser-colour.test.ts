@@ -61,8 +61,6 @@ function tokenHex(name: string) {
 
 /** `--primary` built from the teal (default) theme's accent components. */
 function accentHex() {
-  // Declared on :root and again on every [data-theme] scope; each must be
-  // the same accent-component formula.
   expect([...new Set(declarations(css, '--primary'))]).toEqual([
     'oklch(var(--lx-accent-l) var(--lx-accent-c) var(--lx-accent-h))',
   ])

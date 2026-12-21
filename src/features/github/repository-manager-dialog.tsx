@@ -24,7 +24,6 @@ import {
 import type { RepositoryManagerItem } from '@/features/github/repository-manager'
 import { useRepositoryManagerController } from '@/features/github/use-repository-manager-controller'
 
-// Row actions stay compact with a mouse but reach 44px on touch screens.
 const rowActionClassName =
   'pointer-coarse:h-auto pointer-coarse:min-h-11 pointer-coarse:px-4'
 

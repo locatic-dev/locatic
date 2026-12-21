@@ -12,16 +12,9 @@ import { TagPageView } from '@/features/tags/tag-page'
 import { guardPublicMemberRoute } from '@/lib/public-route-guard'
 import { seo } from '@/lib/seo'
 
-/**
- * Public tag page (`/t/<tag>`): every builder's projects with the tag,
- * plus events that use it. Like a hashtag, it exists for any tag; spellings
- * redirect to the normalized one (`/t/HackX%202026` → `/t/hackx-2026`).
- */
 export const Route = createFileRoute('/t/$tag')({
   beforeLoad: async ({ context, location, params }) => {
     const tag = normalizeTag(params.tag)
-    // No project can carry it (empty, too long, digits only): a 404 instead
-    // of an indexable empty page.
     if (!isValidTag(tag)) throw notFound()
     if (tag !== params.tag) {
       throw redirect({

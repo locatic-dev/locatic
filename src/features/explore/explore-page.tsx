@@ -389,7 +389,6 @@ function ExploreView({ viewer }: { viewer: ExploreViewer | null }) {
       q: isBuilderSearchActive ? debouncedSearchQuery : '',
     }),
   )
-  // `#tag` searches every city: the tag is what builders opted into.
   const tagSearchQuery = isProjectSearchActive
     ? getTagQuery(debouncedSearchQuery)
     : null

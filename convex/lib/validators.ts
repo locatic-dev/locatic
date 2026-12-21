@@ -258,9 +258,6 @@ export const emailCampaignScheduledValidator = v.object({
 
 export const cityReferenceValidator = v.union(v.id('cities'), v.null())
 
-// Developer-platform links added after launch are optional so existing
-// profiles stay valid without a migration. Keep in step with
-// SOCIAL_LINK_PLATFORMS in src/lib/social-links.ts.
 export const ADDED_SOCIAL_LINK_PLATFORMS = [
   'leetcode',
   'codeforces',

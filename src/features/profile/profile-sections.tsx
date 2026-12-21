@@ -244,7 +244,6 @@ export function ProfileRecentWorkSection({
   retrySync?: ProfileProjectRetrySync
 }) {
   const isEmpty = projects.length === 0 && posts.length === 0
-  // Side by side only when both lists exist; one list takes the full width.
   const hasBoth = projects.length > 0 && posts.length > 0
 
   return (
@@ -370,7 +369,6 @@ export function ProfileSignUpCta({
           sign up to follow
         </Link>
       </Button>
-      {/* Right-aligned under the button when the actions sit on the right. */}
       <p className="m-0 self-center text-label text-pretty text-text-muted md:basis-full md:text-right">
         join locatic to follow {displayName} or send a message.
       </p>

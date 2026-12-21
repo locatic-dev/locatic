@@ -127,7 +127,6 @@ async function toEventCard(ctx: QueryCtx, event: Doc<'events'>, now: number) {
   }
 }
 
-/** A person shown on an event page, or null when they must stay hidden. */
 function toPerson(user: Doc<'users'> | null, viewer: Viewer | null) {
   if (!user || isProfileGone(user)) return null
   if (!viewer && !isProfileOpenToSignedOutVisitors(user)) return null
@@ -242,9 +241,6 @@ async function addParticipant(
   return { event: { ...event, ...changes }, added: true }
 }
 
-// ---------------------------------------------------------------------------
-// Reads
-
 export const getBySlug = query({
   args: { slug: v.string() },
   returns: v.union(
@@ -330,7 +326,6 @@ export const getBySlug = query({
   },
 })
 
-/** The event gallery: submitted projects, newest submission first. */
 export const listSubmissions = query({
   args: {
     eventId: v.id('events'),
@@ -408,7 +403,6 @@ export const listSubmissions = query({
   },
 })
 
-/** Most recent participants (visitors see only public profiles). */
 export const listParticipants = query({
   args: { eventId: v.id('events'), limit: v.optional(v.number()) },
   returns: v.array(personValidator),
@@ -461,7 +455,6 @@ async function collectListed(
       .slice(0, limit)
   }
   if (filter === 'now') {
-    // Live or taking submissions: started, and the deadline is ahead.
     const rows = await ctx.db
       .query('events')
       .withIndex('by_listed_ends', (query) =>
@@ -511,7 +504,6 @@ export const list = query({
   },
 })
 
-/** The compact Explore block: what is on now, soon, and just ended. */
 export const rail = query({
   args: {},
   returns: v.object({
@@ -539,7 +531,6 @@ export const rail = query({
   },
 })
 
-/** Events the viewer organizes, including unlisted ones. */
 export const mine = query({
   args: {},
   returns: v.array(eventCardValidator),
@@ -564,7 +555,6 @@ export const mine = query({
   },
 })
 
-/** For the create form: is the tag free, and how used is it already? */
 export const tagAvailability = query({
   args: { tag: v.string(), exceptEventId: v.optional(v.id('events')) },
   returns: v.object({
@@ -593,7 +583,6 @@ export const tagAvailability = query({
   },
 })
 
-/** The viewer's visible projects for the submit dialog. */
 export const mySubmittableProjects = query({
   args: { eventId: v.id('events') },
   returns: v.array(
@@ -635,10 +624,6 @@ export const mySubmittableProjects = query({
   },
 })
 
-// ---------------------------------------------------------------------------
-// Writes
-
-/** A live builder by GitHub username (a leading @ is fine), or an error. */
 async function requireBuilderByUsername(ctx: QueryCtx, raw: string) {
   const username = raw.trim().replace(/^@/, '')
   const user = username
@@ -655,10 +640,6 @@ async function requireBuilderByUsername(ctx: QueryCtx, raw: string) {
   return user
 }
 
-/**
- * Co-organizers picked on the create form: live builders, each once, never
- * the creator, and within the organizer limit once the creator is counted.
- */
 async function resolveCoOrganizers(
   ctx: QueryCtx,
   creatorId: Id<'users'>,
@@ -805,7 +786,6 @@ export const addOrganizer = mutation({
       userId: user._id,
       addedAt: Date.now(),
     })
-    // Their submissions no longer count as outside ones; recheck.
     await clearEventRetention(ctx, event)
     return null
   },
@@ -887,8 +867,6 @@ export const submit = mutation({
     projectId: v.id('projects'),
     addTag: v.optional(v.boolean()),
   },
-  // `tagged`: the project carries the event tag after this call. False when
-  // the builder opted out or the project already has the maximum topics.
   returns: v.object({ isLate: v.boolean(), tagged: v.boolean() }),
   handler: async (ctx, args) => {
     const viewer = await getViewerOrThrow(ctx)
@@ -944,7 +922,6 @@ export const submit = mutation({
       now,
     )
 
-    // Tag the project with the event's tag so it also shows on #tag.
     const topics = indexedProjectTopics(project)
     let tagged = topics.includes(event.tag)
     if (args.addTag !== false && !tagged && topics.length < MAX_TOPIC_COUNT) {
@@ -979,10 +956,6 @@ export const withdraw = mutation({
   },
 })
 
-/**
- * The events a project was submitted to, newest submission first, for its
- * page. Deleted events are left out; the gallery shows the same pairing.
- */
 export const forProject = query({
   args: { projectId: v.id('projects') },
   returns: v.array(
@@ -1021,23 +994,10 @@ export const forProject = query({
   },
 })
 
-// ---------------------------------------------------------------------------
-// Inactive events
-
 const PURGE_BATCH = 50
 const PURGE_ROW_BUDGET = 1_000
-/** Submissions read per event looking for one from outside the organizers. */
 const OUTSIDE_SUBMISSION_SCAN = 200
 
-/**
- * Deletes events no builder outside the organizers submitted to, once their
- * deadline is `EMPTY_EVENT_GRACE_MS` behind, with their organizer,
- * participant and submission rows. An event its organizers alone submitted
- * to never really happened, and keeping it would let anyone hold a tag and
- * a page forever by submitting their own project. Events with an outside
- * submission are marked retained and skipped until something could change
- * that. Runs daily and continues itself until done.
- */
 export const purgeInactive = internalMutation({
   args: {},
   returns: v.object({ deleted: v.number(), retained: v.number() }),
@@ -1071,15 +1031,11 @@ export const purgeInactive = internalMutation({
         retained += 1
         continue
       }
-      // Organizers' own submissions go first, all of them, before the
-      // organizer rows that tell them apart from outside ones.
       if (submissions.length === OUTSIDE_SUBMISSION_SCAN) {
         await Promise.all(submissions.map((row) => ctx.db.delete(row._id)))
         more = true
         break
       }
-      // Participant lists can be long: delete a bounded slice per run and
-      // leave the event, still matching, for the next one.
       const participants = await ctx.db
         .query('event_participants')
         .withIndex('by_event_user', (query) => query.eq('eventId', event._id))
@@ -1101,9 +1057,6 @@ export const purgeInactive = internalMutation({
     return { deleted, retained }
   },
 })
-
-// ---------------------------------------------------------------------------
-// Commit recording
 
 export const submissionCommitTarget = internalQuery({
   args: { submissionId: v.id('event_submissions') },

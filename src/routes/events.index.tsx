@@ -5,7 +5,6 @@ import { eventListQueryOptions } from '@/features/events/queries'
 import { guardPublicMemberRoute } from '@/lib/public-route-guard'
 import { seo } from '@/lib/seo'
 
-/** Public list of build events and their galleries. */
 export const Route = createFileRoute('/events/')({
   beforeLoad: guardPublicMemberRoute,
   loader: async ({ context }) => {

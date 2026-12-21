@@ -10,7 +10,6 @@ import {
 
 export type EventCard = FunctionReturnType<typeof api.events.list>[number]
 
-/** One event in a list: name, dates, phase, tag and counts. */
 export function EventRow({
   event,
   compact = false,

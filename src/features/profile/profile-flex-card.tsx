@@ -23,11 +23,6 @@ interface ProfileFlexCardProps {
   className?: string
 }
 
-/**
- * Interactive preview of a builder card. Scoped with
- * `data-theme` so switching accents updates the preview without mutating the
- * page theme.
- */
 export function ProfileFlexCard({
   avatarUrl,
   data,
@@ -51,7 +46,6 @@ export function ProfileFlexCard({
       )}
     >
       <div className="flex flex-col gap-4 p-5">
-        {/* Top strip */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex items-center gap-2">
             <Logo size={16} />
@@ -66,7 +60,6 @@ export function ProfileFlexCard({
           )}
         </div>
 
-        {/* Identity */}
         <div className="flex items-center gap-3">
           <LxAvatar
             name={data.displayName}
@@ -120,7 +113,6 @@ export function ProfileFlexCard({
           </ul>
         )}
 
-        {/* Pinned / top shipped repos */}
         {showRepos && (
           <div
             className={cn(
@@ -172,7 +164,6 @@ export function ProfileFlexCard({
           </div>
         )}
 
-        {/* Contribution heatmap + primary stack */}
         {(showHeatmap || hasLanguages) && (
           <div
             className={cn(
@@ -253,7 +244,6 @@ export function ProfileFlexCard({
         )}
       </div>
 
-      {/* Footer hairline */}
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-surface-chrome px-5 py-2.5 text-meta text-text-muted">
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-text">

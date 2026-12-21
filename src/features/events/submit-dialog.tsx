@@ -20,11 +20,6 @@ import { Loader2 } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 import { submittableProjectsQueryOptions } from './queries'
 
-/**
- * Picks one of the viewer's visible projects and submits it. The server
- * records the submission time (and, shortly after, the commit it pointed
- * at), so this dialog only chooses what to submit.
- */
 export function SubmitProjectDialog({
   eventId,
   tag,
@@ -61,7 +56,6 @@ export function SubmitProjectDialog({
       toast.success(
         result.isLate ? 'submitted (marked late)' : 'project submitted',
       )
-      // An older backend omits `tagged`; only a definite false is news.
       if (addTag && result.tagged === false) {
         toast.warning(
           `#${tag} was not added: the project already has 20 tags. remove one from the project page to add it.`,

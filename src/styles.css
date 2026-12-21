@@ -301,11 +301,6 @@
   --lx-accent-2-quiet: oklch(72% 0.11 210 / 0.12);
 }
 
-/* A custom property's var() references resolve where it is declared, and
-   descendants inherit the resolved colour. Redeclaring the accent-derived
-   tokens on every [data-theme] element lets a nested theme scope (the builder
-   card preview, theme swatches) show its own accent instead of the page's.
-   Values mirror the :root block above. */
 [data-theme] {
   --primary: oklch(var(--lx-accent-l) var(--lx-accent-c) var(--lx-accent-h));
   --ring: var(--primary);
