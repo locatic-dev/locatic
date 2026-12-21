@@ -1128,3 +1128,46 @@ export const syncContributions = action({
     })
   },
 })
+
+/**
+ * Records the commit a project was at when it was submitted to an event:
+ * the newest default-branch commit at or before the submission time. Uses
+ * the submitter's GitHub token when available, else the public API; a
+ * failure leaves `commitSha` null rather than retrying.
+ */
+export const recordEventSubmissionCommit = internalAction({
+  args: { submissionId: v.id('event_submissions') },
+  handler: async (ctx, args) => {
+    const target = await ctx.runQuery(internal.events.submissionCommitTarget, {
+      submissionId: args.submissionId,
+    })
+    if (!target) return null
+    const path = `/repos/${encodeRepositoryFullNamePath(target.fullName)}/commits?per_page=1&until=${encodeURIComponent(new Date(target.submittedAt).toISOString())}`
+    let commits: Array<{ sha?: unknown }> | null = null
+    try {
+      if (target.clerkId) {
+        const { accessToken } = await getGithubAccessToken(target.clerkId)
+        commits = await githubRequest<Array<{ sha?: unknown }>>(
+          path,
+          accessToken,
+        )
+      }
+    } catch {
+      commits = null
+    }
+    if (!commits) {
+      try {
+        commits = await githubPublicRequest<Array<{ sha?: unknown }>>(path)
+      } catch {
+        return null
+      }
+    }
+    const sha = Array.isArray(commits) ? commits[0]?.sha : null
+    if (typeof sha !== 'string') return null
+    await ctx.runMutation(internal.events.setSubmissionCommit, {
+      submissionId: args.submissionId,
+      commitSha: sha,
+    })
+    return null
+  },
+})

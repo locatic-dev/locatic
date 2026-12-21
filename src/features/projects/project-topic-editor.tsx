@@ -1,7 +1,26 @@
+import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
+import { useEffect, useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { tagSuggestionsQueryOptions } from '@/features/tags/queries'
+import { normalizeTag } from '@/features/tags/tag'
 import { Plus, X } from '@/lib/icons'
 import { cn } from '@/lib/utils'
+
+/** Existing tags that start with the draft, so builders reuse one spelling. */
+function useTopicSuggestions(draft: string, exclude: string[]) {
+  const prefix = normalizeTag(draft)
+  const [debounced, setDebounced] = useState(prefix)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebounced(prefix), 200)
+    return () => window.clearTimeout(timer)
+  }, [prefix])
+  const { data = [] } = useQuery(
+    tagSuggestionsQueryOptions(debounced.length >= 2 ? debounced : ''),
+  )
+  return data.filter((item) => !exclude.includes(item.topic))
+}
 
 type ProjectTopicEditorProps = {
   className?: string
@@ -24,6 +43,11 @@ export function ProjectTopicEditor({
   topicDraft,
   topics,
 }: ProjectTopicEditorProps) {
+  const suggestionsId = useId()
+  const suggestions = useTopicSuggestions(
+    isOwnProject ? topicDraft : '',
+    topics,
+  )
   // Nothing to show or edit: render no element, so the header column's gap
   // does not open around an empty row.
   if (topics.length === 0 && !isOwnProject) {
@@ -37,7 +61,13 @@ export function ProjectTopicEditor({
           key={topic}
           className="inline-flex min-h-7 items-center gap-1 rounded-pill border border-line px-2.5 py-1 font-mono text-meta text-text-muted"
         >
-          #{topic}
+          <Link
+            to="/t/$tag"
+            params={{ tag: topic }}
+            className="rounded-control hover:text-text"
+          >
+            #{topic}
+          </Link>
           {isOwnProject && (
             <button
               type="button"
@@ -64,10 +94,23 @@ export function ProjectTopicEditor({
             onChange={(event) => setTopicDraft(event.target.value)}
             placeholder="add topic"
             aria-label="New topic"
+            list={suggestionsId}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             // Chip height to sit in the chip row; 44px on touch. Input keeps
             // its 16px text below md so iOS does not zoom on focus.
             className="h-7 w-36 px-2.5 py-0 text-meta pointer-coarse:h-11"
           />
+          <datalist id={suggestionsId}>
+            {suggestions.map((item) => (
+              <option key={item.topic} value={item.topic}>
+                {item.projectCount === 1
+                  ? '1 project'
+                  : `${item.projectCount} projects`}
+              </option>
+            ))}
+          </datalist>
           <Button
             type="submit"
             size="sm"

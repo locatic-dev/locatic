@@ -22,6 +22,7 @@ import {
   projectCardPreviewValidator,
 } from './lib/project_previews'
 import { getProjectTopics } from './lib/topics'
+import { parseTagQuery } from './lib/project_topics'
 import {
   filterDiscoverablePosts,
   isPublicPostVisible,
@@ -866,7 +867,10 @@ export const searchProjects = query({
       return { projectResultScope: 'recent' as const, projects: [] }
     }
 
-    const normalizedQ = args.q.trim().toLowerCase()
+    const rawQ = args.q.trim().toLowerCase()
+    // `#tag` searches the tag index; plain text also matches tags exactly.
+    const isTagQuery = rawQ.startsWith('#')
+    const normalizedQ = rawQ.replace(/^#+/, '').trim()
     if (!normalizedQ) {
       return { projectResultScope: 'recent' as const, projects: [] }
     }
@@ -874,14 +878,50 @@ export const searchProjects = query({
     const limit = Math.min(args.limit ?? 10, 50)
     const cityIds = new Set((args.cityIds ?? []).map(String))
     const filters = normalizeExploreProjectFilters(args)
-    const projects = await ctx.db
-      .query('projects')
-      .withIndex('by_explore_eligible_added', (query) =>
-        query.eq('exploreOwner.isEligible', true),
+    const tag = parseTagQuery(normalizedQ)
+    const candidates = new Map<string, Doc<'projects'>>()
+    const addCandidates = (projects: Array<Doc<'projects'> | null>) => {
+      for (const project of projects) {
+        if (project) candidates.set(String(project._id), project)
+      }
+    }
+
+    if (tag) {
+      const tagRows = await ctx.db
+        .query('project_topics')
+        .withIndex('by_topic_added', (query) => query.eq('topic', tag))
+        .order('desc')
+        .take(cityIds.size > 0 ? limit * 8 : limit * 3)
+      addCandidates(
+        await Promise.all(tagRows.map((row) => ctx.db.get(row.projectId))),
       )
-      .order('desc')
-      .take(cityIds.size > 0 ? limit * 8 : limit * 5)
-    const matchingProjects = projects.filter((project) => {
+    }
+    if (!isTagQuery) {
+      addCandidates(
+        await ctx.db
+          .query('projects')
+          .withSearchIndex('search_name', (query) =>
+            query
+              .search('github.name', normalizedQ)
+              .eq('exploreOwner.isEligible', true),
+          )
+          .take(limit * 3),
+      )
+      addCandidates(
+        await ctx.db
+          .query('projects')
+          .withIndex('by_explore_eligible_added', (query) =>
+            query.eq('exploreOwner.isEligible', true),
+          )
+          .order('desc')
+          .take(cityIds.size > 0 ? limit * 8 : limit * 5),
+      )
+    }
+
+    const matchingProjects = [...candidates.values()].filter((project) => {
+      if (!project.exploreOwner.isEligible || !project.locatic.isVisible) {
+        return false
+      }
       if (
         cityIds.size > 0 &&
         (!project.exploreOwner.cityId ||
@@ -889,20 +929,22 @@ export const searchProjects = query({
       ) {
         return false
       }
+      if (!matchesExploreProjectFilters(project, filters, getProjectTopics)) {
+        return false
+      }
+      const topics = getProjectTopics(project)
+      if (tag && topics.includes(tag)) return true
+      if (isTagQuery) return false
 
       const searchText = [
         project.github.fullName,
         project.github.description ?? '',
         project.github.primaryLanguage ?? '',
-        ...getProjectTopics(project),
+        ...topics,
       ]
         .join(' ')
         .toLowerCase()
-
-      return (
-        searchText.includes(normalizedQ) &&
-        matchesExploreProjectFilters(project, filters, getProjectTopics)
-      )
+      return searchText.includes(normalizedQ)
     })
     const ownerById = await getUsersById(
       ctx,

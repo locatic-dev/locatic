@@ -27,9 +27,10 @@ import type {
 import { compactNumber } from '@/lib/format'
 
 // Shared sections of the public profile (/u/$username) and the own profile
-// (/profile). Both routes render them in this order:
-// identity, bio, actions, pinned projects, recent work, contribution graph
-// and languages, then network and the full activity tabs.
+// (/profile). Both routes render the header, then `ProfileWorkbench`: pinned
+// projects, recent work and the contribution graph in the primary column;
+// shipping log, languages and network in the signals rail; then the full
+// activity tabs.
 
 type GithubContributions = Doc<'users'>['githubContributions'] | null
 type ProfileSocialLinks = Doc<'users'>['profile']['socialLinks']
@@ -90,8 +91,9 @@ export function ProfileMeta({
 }
 
 /**
- * Identity, bio, counts and links, then the page's actions. The display name
- * is the page's h1.
+ * Identity, bio, counts and links on the left; the page's actions beside them
+ * on wide screens (after them in reading order) so they sit above the fold.
+ * The display name is the page's h1.
  */
 export function ProfileHeader({
   actions,
@@ -115,35 +117,39 @@ export function ProfileHeader({
   const trimmedBio = bio.trim()
 
   return (
-    <header className="flex flex-col gap-4">
-      <div className="flex min-w-0 items-start gap-4">
-        <LxAvatar
-          name={displayName}
-          avatarUrl={avatarUrl}
-          size={64}
-          eager
-          className="shrink-0"
-        />
-        <div className="min-w-0 flex-1">
-          <h1 className="m-0 text-display text-text wrap-anywhere">
-            {displayName}
-          </h1>
-          <p className="m-0 mt-1 font-mono text-meta text-text-muted">
-            @{githubUsername}
-          </p>
-          <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
-            <LocationPill location={location} />
-            <StatusPill status={buildStatus} size="md" />
+    <header className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between md:gap-8">
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-start gap-4">
+          <LxAvatar
+            name={displayName}
+            avatarUrl={avatarUrl}
+            size={64}
+            eager
+            className="shrink-0"
+          />
+          <div className="min-w-0 flex-1">
+            <h1 className="m-0 text-display text-text wrap-anywhere">
+              {displayName}
+            </h1>
+            <p className="m-0 mt-1 truncate font-mono text-meta text-text-muted">
+              @{githubUsername}
+            </p>
+            <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5">
+              <LocationPill location={location} />
+              <StatusPill status={buildStatus} size="md" />
+            </div>
           </div>
         </div>
+        {trimmedBio && (
+          <p className="m-0 mt-2.5 max-w-prose text-body text-text-muted wrap-anywhere">
+            {trimmedBio}
+          </p>
+        )}
+        <div className="mt-2 min-w-0">{meta}</div>
       </div>
-      {trimmedBio && (
-        <p className="m-0 max-w-prose text-body text-text-muted wrap-anywhere">
-          {trimmedBio}
-        </p>
-      )}
-      {meta}
-      <div className="lx-stack-actions">{actions}</div>
+      <div className="min-w-0 md:max-w-xs md:shrink-0 md:pt-1">
+        <div className="lx-stack-actions md:justify-end">{actions}</div>
+      </div>
     </header>
   )
 }
@@ -165,9 +171,9 @@ export function ProfileSection({
     <section
       id={id}
       aria-labelledby={headingId}
-      className="min-w-0 border-t border-line pt-5"
+      className="min-w-0 border-t border-line pt-6"
     >
-      <div className="mb-3 min-w-0">
+      <div className="mb-4 min-w-0">
         <h2 id={headingId} className="m-0 text-eyebrow text-text-muted">
           {title}
         </h2>
@@ -211,6 +217,7 @@ export function ProfilePinnedSection({
         emptyContent
       ) : (
         <PublicProfileProjectsList
+          compact
           projects={projects}
           renderTopLeftSlot={renderProjectAction}
           retrySync={retrySync}
@@ -237,6 +244,8 @@ export function ProfileRecentWorkSection({
   retrySync?: ProfileProjectRetrySync
 }) {
   const isEmpty = projects.length === 0 && posts.length === 0
+  // Side by side only when both lists exist; one list takes the full width.
+  const hasBoth = projects.length > 0 && posts.length > 0
 
   return (
     <ProfileSection
@@ -253,13 +262,16 @@ export function ProfileRecentWorkSection({
           title="no public work yet."
         />
       ) : (
-        <div className="grid min-w-0 gap-6 lg:grid-cols-2">
+        <div
+          className={`grid min-w-0 gap-6 ${hasBoth ? 'lg:grid-cols-2' : 'grid-cols-1'}`}
+        >
           {projects.length > 0 && (
             <div className="min-w-0">
               <h3 className="m-0 mb-2 text-eyebrow text-text-muted">
                 projects
               </h3>
               <PublicProfileProjectsList
+                compact
                 projects={projects}
                 renderTopLeftSlot={renderProjectAction}
                 retrySync={retrySync}
@@ -358,7 +370,8 @@ export function ProfileSignUpCta({
           sign up to follow
         </Link>
       </Button>
-      <p className="m-0 self-center text-label text-text-muted">
+      {/* Right-aligned under the button when the actions sit on the right. */}
+      <p className="m-0 self-center text-label text-pretty text-text-muted md:basis-full md:text-right">
         join locatic to follow {displayName} or send a message.
       </p>
     </>
@@ -398,30 +411,40 @@ export function ProfileSocialActions({
 }
 
 /**
- * The last band: network (first in reading order, a side column on wide
- * screens) and the full activity tabs.
+ * The profile body below the header. On wide screens a primary column
+ * (pinned, recent work, contribution graph) sits beside a sticky signals rail
+ * (shipping log, languages, network); below `lg` they stack in that reading
+ * order. The full activity tabs follow as a full-width band.
  */
-export function ProfileNetworkAndActivity({
+export function ProfileWorkbench({
   activity,
-  network,
+  primary,
+  signals,
 }: {
   activity: ReactNode
-  network: ReactNode
+  primary: ReactNode
+  signals: ReactNode
 }) {
   return (
-    <div className="grid min-w-0 gap-8 border-t border-line pt-5 lg:grid-cols-[minmax(0,1.75fr)_minmax(280px,0.95fr)]">
-      <aside className="min-w-0 lg:order-last">
-        <div className="lg:sticky lg:top-6">{network}</div>
-      </aside>
-      <section aria-labelledby="profile-activity-heading" className="min-w-0">
-        <h2
-          id="profile-activity-heading"
-          className="m-0 mb-2 text-eyebrow text-text-muted"
+    <div className="grid min-w-0 items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1.65fr)_minmax(300px,1fr)]">
+      <div className="flex min-w-0 flex-col gap-8">
+        {primary}
+        <section
+          aria-labelledby="profile-activity-heading"
+          className="min-w-0 border-t border-line pt-6"
         >
-          all activity
-        </h2>
-        {activity}
-      </section>
+          <h2
+            id="profile-activity-heading"
+            className="m-0 mb-2 text-eyebrow text-text-muted"
+          >
+            all activity
+          </h2>
+          {activity}
+        </section>
+      </div>
+      <div className="flex min-w-0 flex-col gap-6 lg:sticky lg:top-6">
+        {signals}
+      </div>
     </div>
   )
 }

@@ -102,7 +102,7 @@ export function SidebarNav({
   return (
     <TooltipProvider delayDuration={300}>
       <aside
-        className={`flex h-full shrink-0 flex-col overflow-y-auto border-r border-line bg-surface-chrome px-0 pt-5 pb-2 transition-[width] duration-200 ${
+        className={`flex h-full shrink-0 flex-col overflow-y-auto border-r border-line bg-surface-chrome px-0 pt-5 pb-2 transition-[width] duration-200 motion-reduce:transition-none ${
           collapsed ? 'w-19' : 'w-(--lx-sidebar-width)'
         }`}
       >
@@ -114,7 +114,7 @@ export function SidebarNav({
                 <button
                   type="button"
                   onClick={() => onCollapsedChange?.(false)}
-                  className="flex size-11 shrink-0 items-center justify-center rounded-md border border-transparent bg-transparent text-text transition-colors hover:bg-surface"
+                  className="flex size-11 shrink-0 items-center justify-center rounded-control border border-transparent bg-transparent text-text transition-colors hover:bg-surface"
                   aria-label="Expand sidebar"
                   aria-expanded={false}
                 >
@@ -130,12 +130,14 @@ export function SidebarNav({
           <div className="flex items-center gap-2.5 px-5 pb-7">
             <div className="flex min-w-0 items-center gap-2.5">
               <Logo size={22} className="shrink-0" />
-              <span className="text-title font-bold text-text">locatic</span>
+              <span className="text-title font-semibold text-text">
+                locatic
+              </span>
             </div>
             <button
               type="button"
               onClick={() => onCollapsedChange?.(true)}
-              className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-md border border-transparent bg-transparent text-text-muted transition-colors hover:border-line hover:bg-surface hover:text-text"
+              className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-control border border-transparent bg-transparent text-text-muted transition-colors hover:border-line hover:bg-surface hover:text-text"
               aria-label="Collapse sidebar"
               aria-expanded={true}
               title="Collapse sidebar"
@@ -173,7 +175,7 @@ export function SidebarNav({
                 aria-current={isActive ? 'page' : undefined}
                 aria-label={unreadNavLabel(item.label, unreadCount)}
                 className={[
-                  'relative flex min-h-11 items-center rounded-md text-label no-underline transition-colors',
+                  'relative flex min-h-11 items-center rounded-control text-label no-underline transition-[color,background-color,transform] duration-150 active:scale-[0.98] motion-reduce:active:scale-100',
                   collapsed ? 'justify-center px-4 py-3' : 'gap-3 px-4 py-2.5',
                   collapsed ? 'mx-2' : 'mx-3',
                   isActive
@@ -316,7 +318,7 @@ function AccountMenu({ isEmailAdmin }: { isEmailAdmin: boolean }) {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
-            className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md border-0 bg-transparent p-0 text-text-muted transition-colors hover:bg-surface-alt hover:text-text"
+            className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-control border-0 bg-transparent p-0 text-text-muted transition-colors hover:bg-surface-alt hover:text-text"
             aria-label="Account menu"
             type="button"
           >

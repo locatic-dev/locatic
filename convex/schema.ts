@@ -46,6 +46,11 @@ import {
   emailCategoryValidator,
   emailPreferenceSourceValidator,
   emailSendStatusValidator,
+  eventKindValidator,
+  eventLateSubmissionsValidator,
+  eventLinkValidator,
+  eventModeValidator,
+  eventReportReasonValidator,
 } from './lib/validators'
 
 export default defineSchema({
@@ -533,6 +538,116 @@ export default defineSchema({
       'contributorStats.syncCadence',
       'contributorStats.lastSyncedAt',
     ]),
+
+  // One row per (visible project, topic): the index behind #tag pages and
+  // tag search. Eligibility, city and ranking are read from the live project
+  // and owner, so only topic membership is stored here. See lib/project_topics.ts.
+  project_topics: defineTable({
+    projectId: v.id('projects'),
+    // A project's owner never changes, so trending can count distinct
+    // builders without loading project rows.
+    ownerId: v.id('users'),
+    topic: v.string(),
+    addedAt: v.number(),
+  })
+    .index('by_project', ['projectId', 'topic'])
+    .index('by_topic_added', ['topic', 'addedAt'])
+    .index('by_added', ['addedAt']),
+
+  // Per-topic counters for autocomplete and trending. `trendScore` is
+  // recomputed hourly by `tags.refreshTrending`; 0 means not trending.
+  topics: defineTable({
+    topic: v.string(),
+    projectCount: v.number(),
+    lastUsedAt: v.number(),
+    recentCount: v.number(),
+    trendScore: v.number(),
+  })
+    .index('by_topic', ['topic'])
+    .index('by_trend', ['trendScore'])
+    .index('by_count', ['projectCount']),
+
+  // Build events (hackathons, build weekends, ship weeks, demo days). Anyone
+  // with public work can create one; it stays unlisted until real builders
+  // use it (see lib/events.ts for the listing and hiding rules).
+  events: defineTable({
+    slug: v.string(),
+    name: v.string(),
+    description: v.string(),
+    tag: v.string(),
+    kind: eventKindValidator,
+    mode: eventModeValidator,
+    cityId: cityReferenceValidator,
+    startsAt: v.number(),
+    endsAt: v.number(),
+    submissionDeadline: v.number(),
+    lateSubmissions: eventLateSubmissionsValidator,
+    links: v.array(eventLinkValidator),
+    createdBy: v.id('users'),
+    submissionCount: v.number(),
+    submitterCount: v.number(),
+    participantCount: v.number(),
+    activeParticipantCount: v.number(),
+    reportCount: v.number(),
+    // Listed events appear in /events and Explore; unlisted ones work by link.
+    isListed: v.boolean(),
+    listedAt: optionalTimestampValidator,
+    hiddenAt: optionalTimestampValidator,
+    deletedAt: optionalTimestampValidator,
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index('by_slug', ['slug'])
+    .index('by_tag', ['tag'])
+    .index('by_created_by', ['createdBy'])
+    .index('by_listed_ends', ['isListed', 'endsAt'])
+    .index('by_listed_starts', ['isListed', 'startsAt']),
+
+  event_organizers: defineTable({
+    eventId: v.id('events'),
+    userId: v.id('users'),
+    addedAt: v.number(),
+  })
+    .index('by_event', ['eventId', 'addedAt'])
+    .index('by_event_user', ['eventId', 'userId'])
+    .index('by_user', ['userId']),
+
+  event_participants: defineTable({
+    eventId: v.id('events'),
+    userId: v.id('users'),
+    joinedAt: v.number(),
+    // Whether the participant had public work when joining; only these
+    // count toward `activeParticipantCount` and the listing threshold.
+    hasPublicWork: v.boolean(),
+  })
+    .index('by_event_joined', ['eventId', 'joinedAt'])
+    .index('by_event_user', ['eventId', 'userId'])
+    .index('by_user', ['userId']),
+
+  event_submissions: defineTable({
+    eventId: v.id('events'),
+    projectId: v.id('projects'),
+    submittedBy: v.id('users'),
+    submittedAt: v.number(),
+    // Head of the default branch when submitted, recorded by a scheduled
+    // action; null until it lands or when GitHub could not be read.
+    commitSha: optionalStringValidator,
+    isLate: v.boolean(),
+  })
+    .index('by_event_submitted', ['eventId', 'submittedAt'])
+    .index('by_event_project', ['eventId', 'projectId'])
+    .index('by_event_submitter', ['eventId', 'submittedBy'])
+    .index('by_project', ['projectId'])
+    .index('by_submitter', ['submittedBy']),
+
+  event_reports: defineTable({
+    eventId: v.id('events'),
+    reporterId: v.id('users'),
+    reason: eventReportReasonValidator,
+    createdAt: v.number(),
+  })
+    .index('by_event_reporter', ['eventId', 'reporterId'])
+    .index('by_reporter', ['reporterId']),
 
   project_contributors: defineTable({
     projectId: v.id('projects'),

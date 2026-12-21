@@ -29,8 +29,11 @@ function CitySection({
   children: ReactNode
 }) {
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-3">
-      <h2 id={id} className="m-0 text-title text-text">
+    <section
+      aria-labelledby={id}
+      className="flex min-w-0 flex-col gap-3 border-t border-line pt-6"
+    >
+      <h2 id={id} className="m-0 text-title text-text wrap-anywhere">
         {title}
       </h2>
       {children}
@@ -62,10 +65,14 @@ function MoreInExplore({
 
 function CityHeader({ page }: { page: CityPagePayload }) {
   return (
-    <header className="flex flex-col gap-1">
-      <h1 className="m-0 text-headline text-text">{page.city.name}</h1>
+    <header className="flex min-w-0 flex-col gap-1">
+      <h1 className="m-0 text-headline text-text wrap-anywhere">
+        {page.city.name}
+      </h1>
       {page.city.regionLabel && (
-        <p className="m-0 text-body text-text-muted">{page.city.regionLabel}</p>
+        <p className="m-0 text-body text-text-muted wrap-anywhere">
+          {page.city.regionLabel}
+        </p>
       )}
       {page.stats.builderCount > 0 ? (
         // A sentence crawlers and AI answers can quote; the empty state below
@@ -186,7 +193,7 @@ function PostRow({ post }: { post: CityPagePost }) {
         size={32}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="m-0 font-mono text-meta text-text-muted">
+        <p className="m-0 font-mono text-meta text-text-muted wrap-anywhere">
           <Link
             to="/u/$username"
             params={{ username: post.author.githubUsername }}

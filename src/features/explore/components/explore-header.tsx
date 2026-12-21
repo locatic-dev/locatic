@@ -70,7 +70,7 @@ export function ExploreHeader({
   return (
     <header
       aria-labelledby="explore-title"
-      className="shrink-0 border-b border-line px-(--lx-gutter) pt-4 xl:pb-3"
+      className="shrink-0 border-b border-line px-(--lx-gutter) pt-5 xl:pb-3"
     >
       {/* Below xl the feed is one 720px column, so the header narrows with it. */}
       <div className="lx-page-width-wide flex flex-col gap-3 max-xl:max-w-(--lx-feed-max)">
@@ -83,10 +83,16 @@ export function ExploreHeader({
           })}
         </p>
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
-          <h1 id="explore-title" className="m-0 text-headline text-text">
+          <h1
+            id="explore-title"
+            className="m-0 shrink-0 text-headline text-text"
+          >
             explore
           </h1>
-          <span aria-live="polite" className="font-mono text-label text-place">
+          <span
+            aria-live="polite"
+            className="min-w-0 font-mono text-label text-place wrap-anywhere"
+          >
             {getExploreScopeStatusCopy({
               cities: selectedCityChips,
               isSearchActive: searchStatusActive,
@@ -145,7 +151,7 @@ export function ExploreHeader({
             </div>
           )}
         </div>
-        <div className="flex items-center justify-between gap-3 pb-3 xl:hidden">
+        <div className="flex min-w-0 items-center justify-between gap-3 pt-1 pb-3 xl:hidden">
           <p className="m-0 min-w-0 truncate font-mono text-label text-text-muted">
             <span className="text-place">{strip.place}</span>
             {strip.builderCount !== null &&
@@ -157,7 +163,7 @@ export function ExploreHeader({
             size="sm"
             aria-haspopup="dialog"
             aria-expanded={filtersOpen}
-            className="pointer-coarse:min-h-11"
+            className="shrink-0 pointer-coarse:min-h-11"
             onClick={onOpenFilters}
           >
             filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}

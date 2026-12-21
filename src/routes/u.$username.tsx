@@ -58,14 +58,16 @@ import { ProfilePostList } from '@/features/profile/post-list'
 import { ProfileCommentList } from '@/features/profile/comment-list'
 import { ProfileContentSkeleton } from '@/features/profile/content-skeleton'
 import { ProfileShippingLog } from '@/features/profile/shipping-log'
+import { ProfileShareCardDialog } from '@/features/profile/profile-share-card-dialog'
+import { buildProfileCardData } from '@/lib/profile-card'
+import { isLive } from '@/lib/builder-activity'
+import { useHydratedNow } from '@/lib/use-hydrated-now'
 import {
   ProfileContributionSection,
   ProfileHeader,
   ProfileLanguagesSection,
   ProfileMeta,
-  ProfileNetworkAndActivity,
-  ProfilePinnedSection,
-  ProfileRecentWorkSection,
+  ProfileWorkbench,
   ProfileSignUpCta,
   ProfileSocialActions,
 } from '@/features/profile/profile-sections'
@@ -83,6 +85,8 @@ import { useSignInReturnHref } from '@/lib/return-href'
 import { viewerQueryOptions } from '@/features/viewer/queries'
 import { notificationsUnreadCountQueryOptions } from '@/features/notifications/queries'
 import { useOpenConversation } from '@/features/inbox/use-open-conversation'
+import { Pin } from '@/lib/icons'
+import { getProjectCardId } from '@/features/project-card-preview'
 import { notFoundSeo, seo, truncateDescription } from '@/lib/seo'
 import { profilePageNode } from '@/lib/structured-data'
 import { JsonLd } from '@/components/ui/json-ld'
@@ -253,14 +257,43 @@ function PublicProfileActions({
     userId: overview.userId,
   })
   const { openConversation, pendingUserId } = useOpenConversation()
+  const hydratedNow = useHydratedNow()
 
   if (isOwnProfile) {
+    const latestActivityAt =
+      overview.pinnedProjects[0]?.latestUpdate?.at ??
+      overview.recentProjects[0]?.latestUpdate?.at ??
+      null
+    const shareCardData = buildProfileCardData({
+      bio: overview.profile.bio,
+      buildStatus: overview.profile.buildStatus,
+      contributions: isProfileContributionsPublic(overview.privacy)
+        ? overview.githubContributions
+        : null,
+      displayName: overview.profile.displayName,
+      githubUsername: overview.githubUsername,
+      isLive: hydratedNow !== null && isLive(latestActivityAt, hydratedNow),
+      location: overview.profile.location,
+      pinnedProjects: overview.pinnedProjects,
+      projectsCount: overview.stats.projectsCount,
+      recentProjects: overview.recentProjects,
+      socialLinks: overview.profile.socialLinks,
+    })
+
     return (
-      <Button asChild size="touch">
-        <Link to="/profile" search={{ tab: 'projects' }}>
-          your profile
-        </Link>
-      </Button>
+      <>
+        <ProfileShareCardDialog
+          avatarUrl={overview.profile.avatarUrl || null}
+          data={shareCardData}
+          buttonVariant="primary"
+          buttonSize="touch"
+        />
+        <Button asChild size="touch">
+          <Link to="/profile" search={{ tab: 'projects' }}>
+            your profile
+          </Link>
+        </Button>
+      </>
     )
   }
 
@@ -587,6 +620,15 @@ function PublicProfileContent({
     },
   ] as const)
 
+  const pinnedProjectIds = new Set(
+    overview.pinnedProjects.map((project) => getProjectCardId(project)),
+  )
+  const orderedProjects = [...projects].sort((left, right) => {
+    const leftPinned = pinnedProjectIds.has(getProjectCardId(left)) ? 1 : 0
+    const rightPinned = pinnedProjectIds.has(getProjectCardId(right)) ? 1 : 0
+    return rightPinned - leftPinned
+  })
+
   const sortedComments = [...comments].sort(
     (left, right) => right.createdAt - left.createdAt,
   )
@@ -635,59 +677,57 @@ function PublicProfileContent({
         }
       />
 
-      <ProfilePinnedSection projects={overview.pinnedProjects} />
+      <ProfileWorkbench
+        primary={
+          showContributions ? (
+            <ProfileContributionSection
+              githubContributions={overview.githubContributions}
+            />
+          ) : null
+        }
+        signals={
+          <>
+            <ProfileShippingLog entries={shippingLogQuery.data ?? []} />
 
-      <ProfileRecentWorkSection
-        posts={overview.recentPosts}
-        projects={overview.recentProjects}
-        reactionsDisabled={!isSignedIn}
-      />
+            <ProfileLanguagesSection
+              projects={[
+                ...overview.pinnedProjects,
+                ...overview.recentProjects,
+              ]}
+            />
 
-      <ProfileShippingLog entries={shippingLogQuery.data ?? []} />
-
-      {showContributions && (
-        <ProfileContributionSection
-          githubContributions={overview.githubContributions}
-        />
-      )}
-
-      <ProfileLanguagesSection
-        projects={[...overview.pinnedProjects, ...overview.recentProjects]}
-      />
-
-      <ProfileNetworkAndActivity
-        network={
-          <ProfileNetworkSection
-            activeTab={network}
-            emptyLabel={
-              network === 'followers'
-                ? 'no followers yet.'
-                : 'not following anyone yet.'
-            }
-            hasMore={hasMoreSocial}
-            isPrivate={!isFollowGraphPublic}
-            items={socialItems.map((item) => ({
-              ...item,
-              userId: String(item.userId),
-            }))}
-            loading={networkIsLoading}
-            failed={activeSocialQuery.isError && !firstSocialPage}
-            loadingMore={loadingMoreGraph === network}
-            onChangeTab={(nextTab) => {
-              if (isFollowGraphPublic) {
-                navigateSearch({ network: nextTab })
+            <ProfileNetworkSection
+              activeTab={network}
+              emptyLabel={
+                network === 'followers'
+                  ? 'no followers yet.'
+                  : 'not following anyone yet.'
               }
-            }}
-            onLoadMore={() => void handleLoadMoreGraph(network)}
-            onRetry={() => void activeSocialQuery.refetch()}
-            onSelectUser={(nextUsername) =>
-              void navigate({
-                to: '/u/$username',
-                params: { username: nextUsername },
-                search: { tab: 'projects', network: 'followers' },
-              })
-            }
-          />
+              hasMore={hasMoreSocial}
+              isPrivate={!isFollowGraphPublic}
+              items={socialItems.map((item) => ({
+                ...item,
+                userId: String(item.userId),
+              }))}
+              loading={networkIsLoading}
+              failed={activeSocialQuery.isError && !firstSocialPage}
+              loadingMore={loadingMoreGraph === network}
+              onChangeTab={(nextTab) => {
+                if (isFollowGraphPublic) {
+                  navigateSearch({ network: nextTab })
+                }
+              }}
+              onLoadMore={() => void handleLoadMoreGraph(network)}
+              onRetry={() => void activeSocialQuery.refetch()}
+              onSelectUser={(nextUsername) =>
+                void navigate({
+                  to: '/u/$username',
+                  params: { username: nextUsername },
+                  search: { tab: 'projects', network: 'followers' },
+                })
+              }
+            />
+          </>
         }
         activity={
           <>
@@ -701,11 +741,21 @@ function PublicProfileContent({
               }}
             />
 
-            <div className="pt-7">
+            <div className="pt-6">
               {contentIsLoading && <ProfileContentSkeleton />}
 
               {!contentIsLoading && tab === 'projects' && (
-                <PublicProfileProjectsList projects={projects} />
+                <PublicProfileProjectsList
+                  projects={orderedProjects}
+                  renderTopLeftSlot={(project) =>
+                    pinnedProjectIds.has(getProjectCardId(project)) ? (
+                      <span className="inline-flex items-center gap-1 font-mono text-meta text-text-muted">
+                        <Pin size={12} aria-hidden="true" />
+                        pinned
+                      </span>
+                    ) : null
+                  }
+                />
               )}
 
               {!contentIsLoading && tab === 'posts' && (

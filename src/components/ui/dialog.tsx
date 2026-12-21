@@ -42,7 +42,7 @@ const DialogContent = React.forwardRef<
         // Never taller than the viewport (less the same gutter): long content
         // scrolls inside, so the title and actions stay reachable. minmax(0,
         // 1fr) keeps wide children from pushing the dialog past its width.
-        'fixed inset-x-4 top-1/2 z-50 mx-auto grid max-h-[calc(100dvh-2rem)] max-w-lg -translate-y-1/2 grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto overscroll-contain rounded-card border border-line bg-surface p-5 text-text shadow-floating duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 motion-reduce:animate-none!',
+        'fixed inset-x-4 top-1/2 z-50 mx-auto grid max-h-[calc(100dvh-2rem)] max-w-lg -translate-y-1/2 grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto overscroll-contain rounded-card border border-line bg-surface p-5 text-text shadow-floating duration-200 ease-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 motion-reduce:animate-none!',
         className,
       )}
       {...props}
@@ -73,7 +73,7 @@ const SheetContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        'fixed z-50 flex flex-col gap-5 overflow-y-auto border-line bg-surface p-5 text-text shadow-floating duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out motion-reduce:animate-none!',
+        'fixed z-50 flex flex-col gap-5 overflow-y-auto overscroll-contain border-line bg-surface p-5 text-text shadow-floating duration-200 ease-out data-[state=open]:animate-in data-[state=closed]:animate-out motion-reduce:animate-none!',
         // phone: bottom sheet above the safe area. The slide is scoped below md,
         // or its translate-y would combine with the drawer's translate-x there.
         'inset-x-0 bottom-0 max-h-[85dvh] rounded-t-card border-t pb-[calc(1.25rem+env(safe-area-inset-bottom))] max-md:data-[state=open]:slide-in-from-bottom max-md:data-[state=closed]:slide-out-to-bottom',
@@ -83,6 +83,11 @@ const SheetContent = React.forwardRef<
       )}
       {...props}
     >
+      {/* Phone-only grab handle so the bottom sheet reads as a native sheet. */}
+      <div
+        aria-hidden="true"
+        className="mx-auto -mt-1 mb-1 h-1 w-9 shrink-0 rounded-pill bg-line-strong md:hidden"
+      />
       {children}
       <DialogPrimitive.Close
         aria-label="Close"

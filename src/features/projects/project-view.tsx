@@ -25,6 +25,7 @@ import {
   describeSyncFreshness,
 } from '@/components/ui/project-card'
 import { Textarea } from '@/components/ui/textarea'
+import { cn } from '@/lib/utils'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { getActionErrorMessage, reportActionError } from '@/lib/action-error'
 import { useSignInReturnHref } from '@/lib/return-href'
@@ -240,7 +241,7 @@ export function ProjectView({
   const showSyncFreshness =
     signals !== null && signals.syncStatus.kind !== 'failed'
   const handleAddTopic = async () => {
-    const topic = topicDraft.trim()
+    const topic = topicDraft.trim().replace(/^#+/, '')
     if (!topic || pendingTopics || !isOwnProject) {
       return
     }
@@ -585,8 +586,8 @@ export function ProjectView({
         className="lx-page-scroll flex-1"
         data-scroll-restoration-id="project-detail"
       >
-        <div className="lx-page-width-detail pt-2">
-          <div className="mb-8 grid gap-6 border-b border-line pb-7 lg:grid-cols-[minmax(0,1.2fr)_320px] lg:items-start">
+        <div className="lx-page-width-detail pt-3">
+          <div className="mb-8 grid gap-8 border-b border-line pb-7 lg:grid-cols-[minmax(0,1.2fr)_320px] lg:items-start">
             <div className="flex min-w-0 flex-col gap-4">
               <div className="flex min-w-0 flex-col gap-2">
                 <p className="m-0 text-eyebrow text-text-muted wrap-anywhere">
@@ -608,7 +609,7 @@ export function ProjectView({
                   href={githubHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-8 items-center gap-2 rounded-control border border-line bg-surface px-3 py-2 font-mono text-label text-text-muted no-underline transition-colors hover:border-line-strong hover:bg-surface-alt hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand pointer-coarse:min-h-11"
+                  className="inline-flex h-8 items-center gap-2 rounded-control border border-line bg-surface px-3 py-2 font-mono text-label text-text-muted no-underline transition-colors hover:border-line-strong hover:bg-surface-alt hover:text-text active:scale-[0.98] motion-reduce:active:scale-100 pointer-coarse:min-h-11"
                   aria-label="View project on GitHub"
                 >
                   <BrandIcon name="github" size={14} />
@@ -789,21 +790,26 @@ export function ProjectView({
                 {activeProjectTab === 'comments' && (
                   <div>
                     {isSignedIn ? (
-                      <div className="mb-5 flex items-start gap-3 rounded-card border border-line bg-surface px-4 py-4">
-                        <LxAvatar
-                          name={viewer?.displayName ?? 'You'}
-                          avatarUrl={viewer?.avatarUrl}
-                          size={36}
-                        />
-                        <div className="min-w-0 flex-1">
+                      <div className="mb-5">
+                        {/* One-line composer that grows as you type. */}
+                        <div className="flex items-end gap-3 rounded-card border border-line bg-surface py-2 pr-2 pl-3 transition-colors focus-within:border-line-strong">
+                          <LxAvatar
+                            name={viewer?.displayName ?? 'You'}
+                            avatarUrl={viewer?.avatarUrl}
+                            size={32}
+                            className="shrink-0"
+                          />
                           <Textarea
                             maxLength={CONTENT_LIMITS.comment}
                             value={comment}
                             onChange={(event) => setComment(event.target.value)}
-                            placeholder="say something thoughtful…"
+                            placeholder="add a comment…"
                             aria-label="Comment on this project"
-                            rows={3}
-                            className={commentComposerTextareaClass}
+                            rows={1}
+                            className={cn(
+                              commentComposerTextareaClass,
+                              'field-sizing-content max-h-40 min-h-8 px-0 py-1.5 leading-5',
+                            )}
                             onKeyDown={(event) => {
                               if (
                                 (event.metaKey || event.ctrlKey) &&
@@ -816,28 +822,24 @@ export function ProjectView({
                               }
                             }}
                           />
-                          {commentError && (
-                            <p
-                              role="alert"
-                              className="m-0 basis-full font-mono text-label text-danger"
-                            >
-                              {commentError}
-                            </p>
-                          )}
-                          <div className="mt-2 flex items-center justify-between gap-3">
-                            <span className="hidden font-mono text-meta text-text-muted [@media(hover:hover)_and_(pointer:fine)]:inline">
-                              Ctrl/⌘ + Enter to post
-                            </span>
-                            <Button
-                              variant="primary"
-                              size="meta"
-                              onClick={() => void handlePostComment()}
-                              disabled={!comment.trim() || postingComment}
-                            >
-                              {postingComment ? 'posting…' : 'post'}
-                            </Button>
-                          </div>
+                          <Button
+                            variant="primary"
+                            size="meta"
+                            className="shrink-0"
+                            onClick={() => void handlePostComment()}
+                            disabled={!comment.trim() || postingComment}
+                          >
+                            {postingComment ? 'posting…' : 'post'}
+                          </Button>
                         </div>
+                        {commentError && (
+                          <p
+                            role="alert"
+                            className="mt-2 mb-0 font-mono text-label text-danger"
+                          >
+                            {commentError}
+                          </p>
+                        )}
                       </div>
                     ) : null}
 

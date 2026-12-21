@@ -301,6 +301,30 @@
   --lx-accent-2-quiet: oklch(72% 0.11 210 / 0.12);
 }
 
+/* A custom property's var() references resolve where it is declared, and
+   descendants inherit the resolved colour. Redeclaring the accent-derived
+   tokens on every [data-theme] element lets a nested theme scope (the builder
+   card preview, theme swatches) show its own accent instead of the page's.
+   Values mirror the :root block above. */
+[data-theme] {
+  --primary: oklch(var(--lx-accent-l) var(--lx-accent-c) var(--lx-accent-h));
+  --ring: var(--primary);
+  --chart-1: var(--primary);
+  --lx-accent: var(--primary);
+  --lx-accent-quiet: oklch(
+    var(--lx-accent-l) var(--lx-accent-c) var(--lx-accent-h) / 0.14
+  );
+  --lx-state-selected: oklch(
+    var(--lx-accent-l) var(--lx-accent-c) var(--lx-accent-h) / 0.16
+  );
+  --lx-selected-bar: var(--primary);
+  --lx-outgoing-surface: oklch(
+    var(--lx-accent-l) var(--lx-accent-c) var(--lx-accent-h) / 0.16
+  );
+  --lx-unread-dot: oklch(70% 0.1 var(--lx-accent-h));
+  --lx-focus: var(--primary);
+}
+
 /* ── Register as Tailwind color utilities ───────────────────────────────── */
 @theme inline {
   --color-background: var(--background);

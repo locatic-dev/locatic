@@ -17,6 +17,12 @@ crons.interval(
   {},
 )
 crons.interval(
+  'refresh trending tags hourly',
+  { hours: 1 },
+  internal.tags.refreshTrending,
+  {},
+)
+crons.interval(
   'refresh active project metadata hourly',
   { hours: 1 },
   internal.github_actions.refreshActiveProjectMetadata,

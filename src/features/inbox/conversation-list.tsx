@@ -1,6 +1,4 @@
-import * as m from 'motion/react-m'
 import { LxAvatar } from '@/components/ui/lx-avatar'
-import { fadeUp, listStagger } from '@/lib/motion'
 import { relativeTime } from '@/lib/time'
 import type { InboxConversation, InboxTab } from './navigation'
 
@@ -30,12 +28,7 @@ export function ConversationList({
   onSelectConversation,
 }: Props) {
   return (
-    <m.div
-      key={activeTab}
-      variants={listStagger}
-      initial="hidden"
-      animate="visible"
-    >
+    <div key={activeTab}>
       {conversations.map((conversation) => {
         const unreadCount =
           viewerId && conversation.unreadCounts[viewerId]
@@ -54,10 +47,9 @@ export function ConversationList({
           .join(', ')
 
         return (
-          <m.div
+          <div
             key={String(conversation._id)}
-            variants={fadeUp}
-            className={`relative flex items-stretch gap-3 border-b border-line px-4 py-3 transition-colors active:scale-[0.99] ${
+            className={`relative flex items-stretch gap-3 border-b border-line px-4 py-3 transition-colors active:scale-[0.99] motion-reduce:active:scale-100 ${
               isSelected
                 ? 'bg-selected'
                 : 'bg-transparent hover:bg-surface-raised'
@@ -74,7 +66,7 @@ export function ConversationList({
               onClick={() =>
                 onOpenProfile(conversation.otherUser?.githubUsername)
               }
-              className="flex min-h-11 shrink-0 items-center rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              className="flex min-h-11 shrink-0 items-center rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset"
               aria-label={`Open ${partnerName} profile`}
             >
               <LxAvatar
@@ -87,12 +79,12 @@ export function ConversationList({
               onClick={() => onSelectConversation(String(conversation._id))}
               aria-label={openLabel}
               aria-current={isSelected ? 'true' : undefined}
-              className="min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              className="min-w-0 flex-1 rounded-control text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset"
               type="button"
             >
-              <div className="mb-1 flex flex-wrap justify-between gap-2">
+              <div className="mb-1 flex min-w-0 items-baseline justify-between gap-2">
                 <span
-                  className={`font-mono text-label [overflow-wrap:anywhere] ${
+                  className={`min-w-0 truncate font-mono text-label ${
                     isUnread
                       ? 'font-semibold text-text'
                       : 'font-medium text-text-muted'
@@ -102,7 +94,7 @@ export function ConversationList({
                     conversation.otherUser?.githubUsername ??
                     'Unknown user'}
                 </span>
-                <span className="ml-2 flex shrink-0 items-center gap-2 font-mono text-meta text-text-muted">
+                <span className="flex shrink-0 items-center gap-2 font-mono text-meta text-text-muted">
                   {isPending && (
                     <span className="rounded-pill border border-line px-1.5 py-px text-text-muted">
                       pending
@@ -112,7 +104,7 @@ export function ConversationList({
                 </span>
               </div>
               <div
-                className={`font-sans text-xs [overflow-wrap:anywhere] ${
+                className={`line-clamp-2 font-sans text-xs wrap-anywhere ${
                   isUnread ? 'font-medium text-text' : 'text-text-muted'
                 }`}
               >
@@ -121,19 +113,19 @@ export function ConversationList({
               {(conversation.otherUser?.cityName || isUnread) && (
                 <div className="mt-1.5 flex items-center justify-between gap-2">
                   {conversation.otherUser?.cityName ? (
-                    <span className="font-mono text-meta text-text-muted">
+                    <span className="min-w-0 truncate font-mono text-meta text-text-muted">
                       {conversation.otherUser.cityName}
                     </span>
                   ) : (
                     <span />
                   )}
                   {isUnread && (
-                    <span className="flex items-center gap-1.5">
+                    <span className="flex shrink-0 items-center gap-1.5">
                       <span
                         aria-hidden
                         className="size-1.5 rounded-full bg-unread"
                       />
-                      <span className="rounded-pill bg-unread px-1.5 py-px font-mono text-meta leading-[1.4] text-brand-foreground">
+                      <span className="rounded-pill bg-unread px-1.5 py-px font-mono text-meta text-brand-foreground">
                         {unreadCount}
                       </span>
                     </span>
@@ -141,9 +133,9 @@ export function ConversationList({
                 </div>
               )}
             </button>
-          </m.div>
+          </div>
         )
       })}
-    </m.div>
+    </div>
   )
 }

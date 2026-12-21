@@ -41,13 +41,7 @@ export function assertMaxLength(
   }
 }
 
-type SocialLinksInput = {
-  github: string
-  x: string | null
-  linkedin: string | null
-  bluesky: string | null
-  website: string | null
-}
+type SocialLinksInput = Record<string, string | null | undefined>
 
 export function assertProfileTextLimits(args: {
   displayName: string

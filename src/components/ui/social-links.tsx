@@ -1,15 +1,18 @@
-import { BrandIcon } from './brand-icon'
-import { socialLinkHref } from '@/lib/social-links'
+import { SocialIcon } from './social-icon'
+import {
+  resolveSocialLinks,
+  socialLinkHref,
+  socialPlatformLabel,
+  type SocialLinkValues,
+} from '@/lib/social-links'
 import { cn } from '@/lib/utils'
 
-export type SocialLinkValues = {
-  x: string | null
-  linkedin: string | null
-  bluesky: string | null
-  website: string | null
-}
+export type { SocialLinkValues }
 
-/** GitHub, X, LinkedIn and Bluesky as icons, the website as a label. */
+/**
+ * GitHub plus every member-added platform as icons (the handle in a tooltip),
+ * and the website as a label.
+ */
 export function SocialLinks({
   githubUsername,
   links,
@@ -19,39 +22,47 @@ export function SocialLinks({
   links: SocialLinkValues
   className?: string
 }) {
+  const githubHref = socialLinkHref('github', githubUsername)
   const items = [
-    {
-      href: socialLinkHref('github', githubUsername),
-      label: 'github profile',
-      content: <BrandIcon name="github" size={16} />,
-      // Derived from the verified GitHub account, not typed by the member.
-      userSupplied: false,
-    },
-    {
-      href: socialLinkHref('x', links.x),
-      label: 'x profile',
-      content: <BrandIcon name="twitter" size={16} />,
-      userSupplied: true,
-    },
-    {
-      href: socialLinkHref('linkedin', links.linkedin),
-      label: 'linkedin profile',
-      content: <BrandIcon name="linkedin" size={16} />,
-      userSupplied: true,
-    },
-    {
-      href: socialLinkHref('bluesky', links.bluesky),
-      label: 'bluesky profile',
-      content: <BrandIcon name="bluesky" size={16} />,
-      userSupplied: true,
-    },
-    {
-      href: socialLinkHref('website', links.website),
-      label: undefined,
-      content: 'website',
-      userSupplied: true,
-    },
-  ].filter((item) => item.href)
+    ...(githubHref
+      ? [
+          {
+            key: 'github',
+            href: githubHref,
+            label: 'github profile' as string | undefined,
+            title: `github: ${githubUsername}`,
+            content: <SocialIcon platform="github" size={16} />,
+            // Derived from the verified GitHub account, not typed by the member.
+            userSupplied: false,
+          },
+        ]
+      : []),
+    // The website renders as a text label, so it trails the icons.
+    ...resolveSocialLinks(links)
+      .sort(
+        (a, b) =>
+          Number(a.platform === 'website') - Number(b.platform === 'website'),
+      )
+      .map((link) =>
+        link.platform === 'website'
+          ? {
+              key: link.platform,
+              href: link.href,
+              label: undefined,
+              title: link.label,
+              content: 'website',
+              userSupplied: true,
+            }
+          : {
+              key: link.platform,
+              href: link.href,
+              label: `${socialPlatformLabel(link.platform)} profile`,
+              title: `${socialPlatformLabel(link.platform)}: ${link.label}`,
+              content: <SocialIcon platform={link.platform} size={16} />,
+              userSupplied: true,
+            },
+      ),
+  ]
 
   if (items.length === 0) return null
 
@@ -64,8 +75,8 @@ export function SocialLinks({
     >
       {items.map((item) => (
         <a
-          key={item.href}
-          href={item.href ?? undefined}
+          key={item.key}
+          href={item.href}
           target="_blank"
           // Member-entered links carry no endorsement (nofollow ugc).
           rel={
@@ -74,6 +85,7 @@ export function SocialLinks({
               : 'noopener noreferrer'
           }
           aria-label={item.label}
+          title={item.title}
           className={cn(
             'inline-flex items-center justify-center rounded-control font-mono text-label no-underline transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
             // Icons are 32px squares (44px on touch); the text label sizes to

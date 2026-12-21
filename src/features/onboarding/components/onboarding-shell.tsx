@@ -53,19 +53,19 @@ export function OnboardingShell({
   totalSteps: number
 }) {
   return (
-    <div className="flex w-full max-w-180 flex-col gap-7 rounded-card border border-line bg-surface p-6">
+    <div className="flex w-full min-w-0 max-w-180 flex-col gap-7 rounded-card border border-line bg-surface p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-center gap-2.5">
+        <div className="flex min-w-0 items-center gap-2.5">
           <Logo size={20} />
           <span className="text-title font-bold text-text">locatic</span>
         </div>
         <StepDots current={stepIndex} total={totalSteps} />
       </div>
-      <div>
+      <div className="min-w-0">
         <h1
           ref={headingRef}
           tabIndex={-1}
-          className="m-0 font-sans text-[26px] font-semibold tracking-[-0.03em] text-text focus:outline-none"
+          className="m-0 font-sans text-[26px] font-semibold tracking-[-0.03em] text-balance wrap-anywhere text-text focus:outline-none"
         >
           {title}
         </h1>
@@ -137,7 +137,7 @@ export function StepNav({
           <Button
             type="button"
             variant="ghost"
-            size="meta"
+            size="touch"
             disabled={saving}
             onClick={onSkip}
           >
@@ -147,7 +147,7 @@ export function StepNav({
         <Button
           type="button"
           variant="primary"
-          size="meta"
+          size="touch"
           disabled={continueDisabled}
           aria-describedby={disabledReason ? reasonId : undefined}
           onClick={onContinue}

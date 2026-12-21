@@ -61,4 +61,7 @@ export {
   AlertCircle,
   ArrowLeft,
   SlidersHorizontal,
+  Hash,
+  CalendarDays,
+  GitCommitHorizontal,
 } from 'lucide-react'

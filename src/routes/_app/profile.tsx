@@ -32,6 +32,10 @@ import { ProfileContentTabs } from '@/features/profile/content-tabs'
 import { ProfileShippingLog } from '@/features/profile/shipping-log'
 import { getProfileCommentDestination } from '@/features/profile/comment-navigation'
 import { ProfileMobileAccountActions } from '@/features/profile/mobile-account-actions'
+import { ProfileShareCardDialog } from '@/features/profile/profile-share-card-dialog'
+import { buildProfileCardData } from '@/lib/profile-card'
+import { isLive } from '@/lib/builder-activity'
+import { useHydratedNow } from '@/lib/use-hydrated-now'
 import { ProfileNetworkSection } from '@/features/profile/network-section'
 import { ProfilePostList } from '@/features/profile/post-list'
 import { ProfileCommentList } from '@/features/profile/comment-list'
@@ -41,9 +45,7 @@ import {
   ProfileHeader,
   ProfileLanguagesSection,
   ProfileMeta,
-  ProfileNetworkAndActivity,
-  ProfilePinnedSection,
-  ProfileRecentWorkSection,
+  ProfileWorkbench,
 } from '@/features/profile/profile-sections'
 import { PublicProfileProjectsList } from '@/features/profile/public-profile-projects-list'
 import { Button } from '@/components/ui/button'
@@ -358,6 +360,11 @@ function ProfilePage() {
   const pinnedProjectIds = new Set(
     overview.viewer.pinnedProfileProjectIds.map(String),
   )
+  const orderedProjects = [...projects].sort((left, right) => {
+    const leftPinned = pinnedProjectIds.has(getProjectCardId(left)) ? 1 : 0
+    const rightPinned = pinnedProjectIds.has(getProjectCardId(right)) ? 1 : 0
+    return rightPinned - leftPinned
+  })
   const socialItems =
     network === 'followers'
       ? resolveVisibleSocialPage(followersPage, activeSocialPage).page
@@ -557,6 +564,25 @@ function ProfilePage() {
     />
   )
 
+  const hydratedNow = useHydratedNow()
+  const latestActivityAt =
+    showcase?.pinnedProjects[0]?.latestUpdate?.at ??
+    showcase?.recentProjects[0]?.latestUpdate?.at ??
+    null
+  const shareCardData = buildProfileCardData({
+    bio: overview.viewer.bio,
+    buildStatus: overview.viewer.buildStatus,
+    contributions: overview.viewer.githubContributions,
+    displayName: overview.viewer.displayName,
+    githubUsername: overview.viewer.githubUsername,
+    isLive: hydratedNow !== null && isLive(latestActivityAt, hydratedNow),
+    location: showcase?.profile.location ?? { kind: 'none' },
+    pinnedProjects: showcase?.pinnedProjects ?? [],
+    projectsCount: overview.viewer.stats.projectsCount,
+    recentProjects: showcase?.recentProjects ?? orderedProjects,
+    socialLinks: overview.viewer.socialLinks,
+  })
+
   return (
     <div className="lx-page-shell">
       <div className="lx-page-scroll flex-1">
@@ -581,6 +607,12 @@ function ProfilePage() {
             }
             actions={
               <>
+                <ProfileShareCardDialog
+                  avatarUrl={overview.viewer.avatarUrl || null}
+                  data={shareCardData}
+                  buttonVariant="primary"
+                  buttonSize="touch"
+                />
                 <Button asChild size="touch" className="max-md:hidden">
                   <Link to="/settings" search={{ tab: 'account' }}>
                     edit profile
@@ -594,73 +626,51 @@ function ProfilePage() {
             }
           />
 
-          <ProfilePinnedSection
-            loading={showcaseQuery.isLoading}
-            projects={showcase?.pinnedProjects ?? []}
-            renderProjectAction={renderPinToggle}
-            retrySync={projectSync}
-            emptyContent={
-              <Card
-                density="cozy"
-                className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
-              >
-                <p className="m-0 text-body text-text-muted">
-                  pin up to three projects so visitors see them first.
-                </p>
-                {manageRepositoriesDialog}
-              </Card>
-            }
-          />
-
-          <ProfileRecentWorkSection
-            loading={showcaseQuery.isLoading}
-            posts={showcase?.recentPosts ?? []}
-            projects={showcase?.recentProjects ?? []}
-            reactionsDisabled={false}
-            renderProjectAction={renderPinToggle}
-            retrySync={projectSync}
-          />
-
-          <ProfileShippingLog entries={shippingLogQuery.data ?? []} />
-
-          <ProfileContributionSection
-            githubContributions={overview.viewer.githubContributions}
-            loading={isSyncing}
-          />
-
-          <ProfileLanguagesSection
-            projects={[
-              ...(showcase?.pinnedProjects ?? []),
-              ...(showcase?.recentProjects ?? []),
-            ]}
-          />
-
-          <ProfileNetworkAndActivity
-            network={
-              <ProfileNetworkSection
-                activeTab={network}
-                emptyLabel={
-                  network === 'followers'
-                    ? 'no followers yet.'
-                    : 'not following anyone yet.'
-                }
-                hasMore={hasMoreSocial}
-                items={socialItems.map((item) => ({
-                  ...item,
-                  userId: String(item.userId),
-                }))}
-                loading={networkIsLoading}
-                loadingMore={loadingMoreGraph === network}
-                onChangeTab={(nextTab) => navigateSearch({ network: nextTab })}
-                onLoadMore={() => void handleLoadMoreGraph(network)}
-                onSelectUser={(username) =>
-                  void navigate({
-                    to: '/u/$username',
-                    params: { username },
-                    search: { tab: 'projects', network: 'followers' },
-                  })
-                }
+          <ProfileWorkbench
+            primary={
+              <ProfileContributionSection
+                githubContributions={overview.viewer.githubContributions}
+                loading={isSyncing}
               />
+            }
+            signals={
+              <>
+                <ProfileShippingLog entries={shippingLogQuery.data ?? []} />
+
+                <ProfileLanguagesSection
+                  projects={[
+                    ...(showcase?.pinnedProjects ?? []),
+                    ...(showcase?.recentProjects ?? []),
+                  ]}
+                />
+
+                <ProfileNetworkSection
+                  activeTab={network}
+                  emptyLabel={
+                    network === 'followers'
+                      ? 'no followers yet.'
+                      : 'not following anyone yet.'
+                  }
+                  hasMore={hasMoreSocial}
+                  items={socialItems.map((item) => ({
+                    ...item,
+                    userId: String(item.userId),
+                  }))}
+                  loading={networkIsLoading}
+                  loadingMore={loadingMoreGraph === network}
+                  onChangeTab={(nextTab) =>
+                    navigateSearch({ network: nextTab })
+                  }
+                  onLoadMore={() => void handleLoadMoreGraph(network)}
+                  onSelectUser={(username) =>
+                    void navigate({
+                      to: '/u/$username',
+                      params: { username },
+                      search: { tab: 'projects', network: 'followers' },
+                    })
+                  }
+                />
+              </>
             }
             activity={
               <>
@@ -674,7 +684,7 @@ function ProfilePage() {
                   }}
                 />
 
-                <div className="pt-7">
+                <div className="pt-6">
                   {contentIsLoading && <ProfileContentSkeleton />}
 
                   {!contentIsLoading && tab === 'projects' && (
@@ -695,7 +705,7 @@ function ProfilePage() {
                         {manageRepositoriesDialog}
                       </Card>
 
-                      {projects.length === 0 ? (
+                      {orderedProjects.length === 0 ? (
                         <EmptyState
                           size="compact"
                           headingLevel={3}
@@ -703,7 +713,7 @@ function ProfilePage() {
                         />
                       ) : (
                         <PublicProfileProjectsList
-                          projects={projects}
+                          projects={orderedProjects}
                           renderTopLeftSlot={renderPinToggle}
                           retrySync={projectSync}
                         />

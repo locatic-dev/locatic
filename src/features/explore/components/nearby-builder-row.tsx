@@ -8,9 +8,9 @@ import type { BuilderPreview } from '@/features/explore/types'
 import { SignInLink } from './sign-in-link'
 
 const followButtonClass =
-  'h-8 shrink-0 rounded-md border px-3 pointer-coarse:h-auto pointer-coarse:min-h-11 font-mono text-label transition-colors'
+  'h-8 min-w-24 shrink-0 rounded-control border px-3 text-center pointer-coarse:h-auto pointer-coarse:min-h-11 font-mono text-label transition-colors'
 const messageIconButtonClass =
-  'inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-line text-text-muted transition-colors hover:border-text-muted hover:text-text disabled:cursor-default disabled:opacity-60 pointer-coarse:size-11'
+  'inline-flex size-8 shrink-0 items-center justify-center rounded-control border border-line text-text-muted transition-colors hover:border-text-muted hover:text-text disabled:cursor-default disabled:opacity-60 pointer-coarse:size-11'
 
 export function NearbyBuilderRow({
   builder,

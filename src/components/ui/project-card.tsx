@@ -4,6 +4,7 @@ import { Bookmark, Star, MessageSquare, X, GitFork } from '@/lib/icons'
 import { formatDate, relativeTime } from '@/lib/time'
 import { LxAvatar } from './lx-avatar'
 import { LangDot } from './lang-dot'
+import { TagLink } from './tag-link'
 import { CityPill } from './city-pill'
 import { StatusPill, isCollaborationStatus } from './status-pill'
 import { Button } from './button'
@@ -361,6 +362,9 @@ export function ProjectCard({
   const commentActionClassName = cn(
     aboveCover,
     'inline-flex h-7 items-center justify-center gap-1.5 rounded-control px-2 font-mono text-label text-text-muted no-underline transition-colors hover:bg-state-hover hover:text-text pointer-coarse:min-h-11 pointer-coarse:min-w-11',
+    // Without a reaction bar before it, the link starts the row: offset its
+    // padding so the icon lines up with the card's content edge.
+    'first:-ml-2',
   )
   const commentAction = onComment ? (
     <button
@@ -393,7 +397,9 @@ export function ProjectCard({
       {project.owner}/{project.repo}
     </>
   )
-  const topics = project.topics?.slice(0, 3) ?? []
+  const allTopics = project.topics ?? []
+  const topics = allTopics.slice(0, 3)
+  const hiddenTopicCount = allTopics.length - topics.length
   const hasMeta =
     Boolean(primaryLanguage) ||
     project.githubStars > 0 ||
@@ -522,10 +528,24 @@ export function ProjectCard({
             </span>
           )}
           {topics.map((topic) => (
-            <span key={topic} className="text-meta">
-              #{topic}
-            </span>
+            <TagLink
+              key={topic}
+              tag={topic}
+              className={cn(aboveCover, 'text-text-muted')}
+            />
           ))}
+          {hiddenTopicCount > 0 && (
+            <span
+              className="text-meta"
+              title={allTopics
+                .slice(3)
+                .map((topic) => `#${topic}`)
+                .join(' ')}
+            >
+              +{hiddenTopicCount}
+              <span className="sr-only"> more topics</span>
+            </span>
+          )}
           {project.postsCount !== undefined && project.postsCount > 0 && (
             <span>
               {project.postsCount.toLocaleString()}{' '}
@@ -570,7 +590,7 @@ export function ProjectCard({
                 <Button
                   size="sm"
                   variant={project.followed ? 'ghost' : 'primary'}
-                  className="pointer-coarse:min-h-11"
+                  className="min-w-22 pointer-coarse:min-h-11"
                   onClick={onFollow}
                   disabled={followPending}
                 >

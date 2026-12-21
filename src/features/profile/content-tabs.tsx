@@ -40,7 +40,7 @@ export function ProfileContentTabs({
             <button
               key={tabItem.id}
               onClick={() => onSelectTab(tabItem.id)}
-              className={`relative inline-flex min-h-11 shrink-0 grow items-center justify-center gap-1 whitespace-nowrap px-3 py-3.5 text-center text-meta transition-colors sm:text-label ${
+              className={`relative inline-flex min-h-11 shrink-0 grow items-center justify-center gap-1 whitespace-nowrap px-3 py-3.5 text-center text-meta transition-[color,transform] active:scale-[0.98] motion-reduce:active:scale-100 sm:text-label ${
                 isActive
                   ? 'font-semibold text-text'
                   : 'text-text-muted hover:text-text'

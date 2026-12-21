@@ -1,0 +1,477 @@
+import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
+import {
+  useEffect,
+  useId,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react'
+import type { Doc, Id } from '../../../convex/_generated/dataModel'
+import { Button } from '@/components/ui/button'
+import { CityCombobox } from '@/components/ui/city-combobox'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
+import { citiesSearchQueryOptions } from '@/features/cities/queries'
+import { normalizeTag } from '@/features/tags/tag'
+import { Loader2, X } from '@/lib/icons'
+import {
+  EVENT_KIND_LABELS,
+  EVENT_MODE_LABELS,
+  fromDateTimeLocalValue,
+  toDateTimeLocalValue,
+  type EventKind,
+  type EventMode,
+} from './format'
+import { tagAvailabilityQueryOptions } from './queries'
+
+const labelClass = 'mb-1.5 block font-mono text-label text-text-muted'
+const hintClass = 'm-0 mt-1.5 text-meta text-text-muted'
+const MAX_LINKS = 5
+const DAY_MS = 24 * 60 * 60 * 1000
+
+export type EventFormValues = {
+  name: string
+  description: string
+  tag: string
+  kind: EventKind
+  mode: EventMode
+  cityId: Id<'cities'> | null
+  cityName: string | null
+  startsAt: number
+  endsAt: number
+  submissionDeadline: number
+  lateSubmissions: 'allow' | 'block'
+  links: Array<{ url: string; title: string | null }>
+}
+
+export function getDefaultEventFormValues(now = Date.now()): EventFormValues {
+  // Next Saturday 10:00 local, for a two-day build weekend.
+  const start = new Date(now)
+  start.setDate(start.getDate() + ((6 - start.getDay() + 7) % 7 || 7))
+  start.setHours(10, 0, 0, 0)
+  const startsAt = start.getTime()
+  return {
+    name: '',
+    description: '',
+    tag: '',
+    kind: 'hackathon',
+    mode: 'online',
+    cityId: null,
+    cityName: null,
+    startsAt,
+    endsAt: startsAt + 2 * DAY_MS - 4 * 60 * 60 * 1000,
+    submissionDeadline: startsAt + 2 * DAY_MS,
+    lateSubmissions: 'allow',
+    links: [{ url: '', title: null }],
+  }
+}
+
+export function toEventMutationArgs(values: EventFormValues) {
+  return {
+    name: values.name,
+    description: values.description,
+    tag: values.tag,
+    kind: values.kind,
+    mode: values.mode,
+    cityId: values.mode === 'online' ? null : values.cityId,
+    startsAt: values.startsAt,
+    endsAt: values.endsAt,
+    submissionDeadline: values.submissionDeadline,
+    lateSubmissions: values.lateSubmissions,
+    links: values.links,
+  }
+}
+
+function Field({
+  id,
+  label,
+  hint,
+  children,
+}: {
+  id: string
+  label: string
+  hint?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <div className="min-w-0">
+      <label htmlFor={id} className={labelClass}>
+        {label}
+      </label>
+      {children}
+      {hint && <p className={hintClass}>{hint}</p>}
+    </div>
+  )
+}
+
+function useDebounced<T>(value: T, delayMs: number) {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebounced(value), delayMs)
+    return () => window.clearTimeout(timer)
+  }, [value, delayMs])
+  return debounced
+}
+
+function TagHint({ tag, eventId }: { tag: string; eventId?: Id<'events'> }) {
+  const normalized = normalizeTag(tag)
+  const debounced = useDebounced(normalized, 300)
+  const { data } = useQuery(tagAvailabilityQueryOptions(debounced, eventId))
+  if (!normalized) {
+    return <>projects submitted get this tag, so they show on its tag page.</>
+  }
+  if (data?.takenBy && data.tag === normalized) {
+    return (
+      <span className="text-danger">
+        #{normalized} already belongs to{' '}
+        <Link
+          to="/e/$slug"
+          params={{ slug: data.takenBy.slug }}
+          className="underline"
+        >
+          {data.takenBy.name}
+        </Link>
+        . if that is your event, ask its organizers to add you; otherwise pick a
+        more specific tag (e.g. add the year).
+      </span>
+    )
+  }
+  return (
+    <>
+      saved as <span className="font-mono">#{normalized}</span>
+      {data && data.tag === normalized && data.projectCount > 0
+        ? ` · already on ${data.projectCount} project${data.projectCount === 1 ? '' : 's'}`
+        : ''}
+    </>
+  )
+}
+
+/**
+ * Create/edit form for an event. Dates are entered in local time and stored
+ * as timestamps; the event page shows them in UTC.
+ */
+export function EventForm({
+  initialValues,
+  eventId,
+  submitLabel,
+  pendingLabel,
+  error,
+  pending,
+  tagLocked = false,
+  onSubmit,
+  footer,
+}: {
+  initialValues: EventFormValues
+  eventId?: Id<'events'>
+  submitLabel: string
+  pendingLabel: string
+  error: string | null
+  pending: boolean
+  tagLocked?: boolean
+  onSubmit: (values: EventFormValues) => void
+  footer?: ReactNode
+}) {
+  const [values, setValues] = useState(initialValues)
+  const [cityQuery, setCityQuery] = useState('')
+  const trimmedCityQuery = cityQuery.trim()
+  const citySearch = useQuery(citiesSearchQueryOptions(trimmedCityQuery))
+  const cities = trimmedCityQuery
+    ? ((citySearch.data as Array<Doc<'cities'>> | undefined) ?? [])
+    : []
+  const formId = useId()
+  const id = (name: string) => `${formId}-${name}`
+  const set = <K extends keyof EventFormValues>(
+    key: K,
+    value: EventFormValues[K],
+  ) => setValues((current) => ({ ...current, [key]: value }))
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    onSubmit({
+      ...values,
+      links: values.links.filter((link) => link.url.trim()),
+    })
+  }
+
+  function setLink(
+    index: number,
+    patch: Partial<EventFormValues['links'][number]>,
+  ) {
+    set(
+      'links',
+      values.links.map((link, linkIndex) =>
+        linkIndex === index ? { ...link, ...patch } : link,
+      ),
+    )
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
+      <Field id={id('name')} label="name">
+        <Input
+          id={id('name')}
+          value={values.name}
+          maxLength={80}
+          required
+          placeholder="Build Weekend Bengaluru"
+          onChange={(event) => set('name', event.target.value)}
+        />
+      </Field>
+
+      <Field
+        id={id('tag')}
+        label="tag"
+        hint={
+          tagLocked ? (
+            'the tag is fixed once projects are submitted.'
+          ) : (
+            <TagHint tag={values.tag} eventId={eventId} />
+          )
+        }
+      >
+        <div className="relative">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-mono text-label text-text-muted"
+          >
+            #
+          </span>
+          <Input
+            id={id('tag')}
+            value={values.tag.replace(/^#+/, '')}
+            maxLength={50}
+            required
+            disabled={tagLocked}
+            className="pl-7 font-mono"
+            placeholder="buildweekend-blr-26"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            onChange={(event) => set('tag', event.target.value)}
+          />
+        </div>
+      </Field>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field id={id('kind')} label="kind">
+          <NativeSelect
+            id={id('kind')}
+            value={values.kind}
+            onChange={(event) => set('kind', event.target.value as EventKind)}
+          >
+            {Object.entries(EVENT_KIND_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
+        <Field id={id('mode')} label="where">
+          <NativeSelect
+            id={id('mode')}
+            value={values.mode}
+            onChange={(event) => set('mode', event.target.value as EventMode)}
+          >
+            {Object.entries(EVENT_MODE_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
+      </div>
+
+      {values.mode !== 'online' && (
+        <div className="min-w-0">
+          {values.cityId && values.cityName ? (
+            <div>
+              <span className={labelClass}>city</span>
+              <div className="flex items-center gap-2">
+                <span className="text-body text-text">{values.cityName}</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`remove ${values.cityName}`}
+                  onClick={() =>
+                    setValues((current) => ({
+                      ...current,
+                      cityId: null,
+                      cityName: null,
+                    }))
+                  }
+                >
+                  <X size={14} aria-hidden="true" />
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <label htmlFor={id('city')} className={labelClass}>
+                city (optional)
+              </label>
+              <CityCombobox
+                id={id('city')}
+                label="event city"
+                query={cityQuery}
+                onQueryChange={setCityQuery}
+                cities={cities}
+                searching={citySearch.isFetching}
+                onSelectCity={(city) => {
+                  setCityQuery('')
+                  setValues((current) => ({
+                    ...current,
+                    cityId: city._id,
+                    cityName: city.name,
+                  }))
+                }}
+                placeholder="search cities"
+              />
+            </>
+          )}
+        </div>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field id={id('starts')} label="starts">
+          <Input
+            id={id('starts')}
+            type="datetime-local"
+            value={toDateTimeLocalValue(values.startsAt)}
+            onChange={(event) =>
+              set('startsAt', fromDateTimeLocalValue(event.target.value))
+            }
+          />
+        </Field>
+        <Field id={id('ends')} label="ends">
+          <Input
+            id={id('ends')}
+            type="datetime-local"
+            value={toDateTimeLocalValue(values.endsAt)}
+            onChange={(event) =>
+              set('endsAt', fromDateTimeLocalValue(event.target.value))
+            }
+          />
+        </Field>
+        <Field id={id('deadline')} label="submissions close">
+          <Input
+            id={id('deadline')}
+            type="datetime-local"
+            value={toDateTimeLocalValue(values.submissionDeadline)}
+            onChange={(event) =>
+              set(
+                'submissionDeadline',
+                fromDateTimeLocalValue(event.target.value),
+              )
+            }
+          />
+        </Field>
+      </div>
+
+      <div className="flex items-center justify-between gap-3">
+        <label htmlFor={id('late')} className="flex min-w-0 flex-col">
+          <span className="text-body text-text">accept late submissions</span>
+          <span className="text-meta text-text-muted">
+            late entries get a &quot;late&quot; badge in the gallery
+          </span>
+        </label>
+        <Switch
+          id={id('late')}
+          checked={values.lateSubmissions === 'allow'}
+          onCheckedChange={(checked) =>
+            set('lateSubmissions', checked ? 'allow' : 'block')
+          }
+        />
+      </div>
+
+      <Field
+        id={id('description')}
+        label="about"
+        hint="what builders make, rules, prizes. plain text."
+      >
+        <Textarea
+          id={id('description')}
+          value={values.description}
+          maxLength={2000}
+          rows={5}
+          onChange={(event) => set('description', event.target.value)}
+        />
+      </Field>
+
+      <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
+        <legend className={labelClass}>links (luma, devpost, website)</legend>
+        {values.links.map((link, index) => (
+          <div
+            key={index}
+            className="flex min-w-0 flex-wrap gap-2 sm:flex-nowrap"
+          >
+            <Input
+              aria-label={`link ${index + 1} url`}
+              value={link.url}
+              inputMode="url"
+              placeholder="https://lu.ma/your-event"
+              className="min-w-0 flex-[2]"
+              onChange={(event) => setLink(index, { url: event.target.value })}
+            />
+            <Input
+              aria-label={`link ${index + 1} label`}
+              value={link.title ?? ''}
+              maxLength={80}
+              placeholder="label (optional)"
+              className="min-w-0 flex-1"
+              onChange={(event) =>
+                setLink(index, { title: event.target.value || null })
+              }
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="self-center"
+              aria-label={`remove link ${index + 1}`}
+              onClick={() =>
+                set(
+                  'links',
+                  values.links.filter((_, linkIndex) => linkIndex !== index),
+                )
+              }
+            >
+              <X size={14} aria-hidden="true" />
+            </Button>
+          </div>
+        ))}
+        {values.links.length < MAX_LINKS && (
+          <Button
+            type="button"
+            size="sm"
+            className="self-start"
+            onClick={() =>
+              set('links', [...values.links, { url: '', title: null }])
+            }
+          >
+            + add link
+          </Button>
+        )}
+      </fieldset>
+
+      {error && (
+        <p role="alert" className="m-0 font-mono text-label text-danger">
+          {error}
+        </p>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Button type="submit" variant="primary" size="touch" disabled={pending}>
+          {pending && (
+            <Loader2 size={14} className="animate-spin" aria-hidden />
+          )}
+          {pending ? pendingLabel : submitLabel}
+        </Button>
+        {footer}
+      </div>
+    </form>
+  )
+}

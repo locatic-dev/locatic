@@ -17,10 +17,13 @@ import type { useRefreshProjectSync } from '@/features/projects/use-refresh-proj
 export type ProfileProjectRetrySync = ReturnType<typeof useRefreshProjectSync>
 
 export function PublicProfileProjectsList<TProject extends ProjectCardPreview>({
+  compact = false,
   projects,
   renderTopLeftSlot,
   retrySync,
 }: {
+  /** Tighter rows with one-line descriptions, for profile summaries. */
+  compact?: boolean
   projects: TProject[]
   /** Per-card control in the card's top-left slot, e.g. the owner's pin toggle. */
   renderTopLeftSlot?: (project: TProject) => ReactNode
@@ -47,6 +50,7 @@ export function PublicProfileProjectsList<TProject extends ProjectCardPreview>({
           <ProjectCard
             key={getProjectCardId(project)}
             variant="row"
+            density={compact ? 'compact' : 'cozy'}
             // Every card on a profile has the same author.
             authorPlacement="none"
             project={toProjectCardData(project)}

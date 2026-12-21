@@ -23,7 +23,7 @@ export function MessageComposer({
 }) {
   const reasonId = useId()
   return (
-    <div className="shrink-0 border-t border-line px-[var(--lx-gutter)] pt-2 pb-[calc(var(--lx-mobile-tab-height)+0.75rem)] md:pt-4 md:pb-5">
+    <div className="shrink-0 border-t border-line px-(--lx-gutter) pt-2 pb-[calc(var(--lx-mobile-tab-height)+0.75rem)] md:pt-4 md:pb-5">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-1.5 rounded-card border border-line bg-surface p-1.5 transition-colors focus-within:border-line-strong md:gap-3 md:border-0 md:bg-transparent md:p-0">
         <Textarea
           maxLength={CONTENT_LIMITS.message}

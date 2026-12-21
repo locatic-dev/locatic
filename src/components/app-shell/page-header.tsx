@@ -26,7 +26,7 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        'shrink-0 border-b border-line px-(--lx-gutter) py-4',
+        'shrink-0 border-b border-line px-(--lx-gutter) py-5',
         className,
       )}
     >
@@ -36,13 +36,13 @@ export function PageHeader({
           'flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between',
         )}
       >
-        <div>
+        <div className="min-w-0">
           {subtitle && (
             <div className="mb-1.5 text-meta lowercase text-text-muted">
               {subtitle}
             </div>
           )}
-          <h1 className="m-0 text-headline text-text">{title}</h1>
+          <h1 className="m-0 text-headline wrap-anywhere text-text">{title}</h1>
         </div>
         {/* Buttons size their own touch targets (`size="touch"`). */}
         {actions && (

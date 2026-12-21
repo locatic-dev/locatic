@@ -258,12 +258,48 @@ export const emailCampaignScheduledValidator = v.object({
 
 export const cityReferenceValidator = v.union(v.id('cities'), v.null())
 
+// Developer-platform links added after launch are optional so existing
+// profiles stay valid without a migration. Keep in step with
+// SOCIAL_LINK_PLATFORMS in src/lib/social-links.ts.
+export const ADDED_SOCIAL_LINK_PLATFORMS = [
+  'leetcode',
+  'codeforces',
+  'codechef',
+  'hackerrank',
+  'kaggle',
+  'huggingface',
+  'devto',
+  'hashnode',
+  'medium',
+  'stackoverflow',
+  'producthunt',
+  'peerlist',
+  'youtube',
+  'mastodon',
+] as const
+
+const optionalSocialLinkValidator = v.optional(optionalStringValidator)
+
 export const socialLinksValidator = v.object({
   github: v.string(),
   x: optionalStringValidator,
   linkedin: optionalStringValidator,
   bluesky: optionalStringValidator,
   website: optionalStringValidator,
+  leetcode: optionalSocialLinkValidator,
+  codeforces: optionalSocialLinkValidator,
+  codechef: optionalSocialLinkValidator,
+  hackerrank: optionalSocialLinkValidator,
+  kaggle: optionalSocialLinkValidator,
+  huggingface: optionalSocialLinkValidator,
+  devto: optionalSocialLinkValidator,
+  hashnode: optionalSocialLinkValidator,
+  medium: optionalSocialLinkValidator,
+  stackoverflow: optionalSocialLinkValidator,
+  producthunt: optionalSocialLinkValidator,
+  peerlist: optionalSocialLinkValidator,
+  youtube: optionalSocialLinkValidator,
+  mastodon: optionalSocialLinkValidator,
 })
 
 export const ownerSnapshotValidator = v.object({
@@ -422,3 +458,43 @@ export const notificationTargetValidator = v.object({
   inboxTab: v.optional(v.union(inboxTabValidator, v.null())),
   commentId: v.union(v.id('comments'), v.null()),
 })
+
+export const eventKindValidator = v.union(
+  v.literal('hackathon'),
+  v.literal('build_weekend'),
+  v.literal('ship_week'),
+  v.literal('demo_day'),
+  v.literal('other'),
+)
+
+export const eventModeValidator = v.union(
+  v.literal('online'),
+  v.literal('in_person'),
+  v.literal('hybrid'),
+)
+
+export const eventLateSubmissionsValidator = v.union(
+  v.literal('allow'),
+  v.literal('block'),
+)
+
+export const eventLinkKindValidator = v.union(
+  v.literal('luma'),
+  v.literal('devpost'),
+  v.literal('website'),
+  v.literal('other'),
+)
+
+export const eventLinkValidator = v.object({
+  kind: eventLinkKindValidator,
+  url: v.string(),
+  title: optionalStringValidator,
+})
+
+export const eventReportReasonValidator = v.union(
+  v.literal('spam'),
+  v.literal('not_a_build_event'),
+  v.literal('misleading'),
+  v.literal('abuse'),
+  v.literal('other'),
+)

@@ -1,0 +1,434 @@
+import rateLimiterTest from '@convex-dev/rate-limiter/test'
+import { convexTest, type TestConvex } from 'convex-test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { api, internal } from './_generated/api'
+import type { Id } from './_generated/dataModel'
+import {
+  DAY_MS,
+  NOW,
+  daysAgo,
+  fixtureClerkId,
+  purgeFixtureAccount,
+  seedCities,
+  seedProject,
+  seedUser,
+} from './__tests__/fixtures.helpers'
+import { REPORT_HIDE_THRESHOLD } from './lib/events'
+import schema from './schema'
+import { scoreTrendingTopics } from './tags'
+
+const modules = import.meta.glob('./**/*.ts')
+const PAGE = { numItems: 50, cursor: null }
+type T = TestConvex<typeof schema>
+
+function as(t: T, username: string) {
+  return t.withIdentity({ subject: fixtureClerkId(username) })
+}
+
+async function indexTopics(t: T) {
+  await t.mutation(internal.tags.backfillTopicIndex, { limit: 100 })
+}
+
+async function tagPage(t: T, tag: string, username?: string) {
+  const client = username ? as(t, username) : t
+  const result = await client.query(api.tags.listProjects, {
+    tag,
+    paginationOpts: PAGE,
+  })
+  return result.page.map((project) => project.fullName)
+}
+
+function eventArgs(overrides: Record<string, unknown> = {}) {
+  return {
+    name: 'Build Weekend Bengaluru',
+    description: 'Two days of building.',
+    tag: '#buildweekend26',
+    kind: 'build_weekend' as const,
+    mode: 'online' as const,
+    cityId: null,
+    startsAt: NOW - DAY_MS,
+    endsAt: NOW + DAY_MS,
+    submissionDeadline: NOW + 2 * DAY_MS,
+    lateSubmissions: 'allow' as const,
+    links: [{ url: 'lu.ma/buildweekend', title: null }],
+    ...overrides,
+  }
+}
+
+describe('tags', () => {
+  let t: T
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NOW })
+    t = convexTest(schema, modules)
+    rateLimiterTest.register(t)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('lists projects of builders without a city on the tag page', async () => {
+    const cities = await seedCities(t)
+    const cityless = await seedUser(t, { username: 'nocity', cityId: null })
+    const located = await seedUser(t, {
+      username: 'located',
+      cityId: cities.bengaluru,
+    })
+    const optedOut = await seedUser(t, {
+      username: 'optedout',
+      appearInExplore: false,
+    })
+    await seedProject(t, {
+      ownerId: cityless,
+      name: 'alpha',
+      githubTopics: ['HackX 2026'],
+    })
+    await seedProject(t, {
+      ownerId: located,
+      name: 'beta',
+      githubTopics: ['hackx-2026'],
+    })
+    await seedProject(t, {
+      ownerId: located,
+      name: 'hidden',
+      githubTopics: ['hackx-2026'],
+      isVisible: false,
+    })
+    await seedProject(t, {
+      ownerId: optedOut,
+      name: 'gamma',
+      githubTopics: ['hackx-2026'],
+    })
+    await indexTopics(t)
+
+    expect((await tagPage(t, '#hackx-2026')).sort()).toEqual([
+      'located/beta',
+      'nocity/alpha',
+    ])
+    // A city filter keeps only that city's members.
+    const scoped = await t.query(api.tags.listProjects, {
+      tag: 'hackx-2026',
+      cityIds: [cities.bengaluru],
+      paginationOpts: PAGE,
+    })
+    expect(scoped.page.map((project) => project.fullName)).toEqual([
+      'located/beta',
+    ])
+    // Hidden projects never hold tag rows, so they do not count either.
+    expect(
+      await t.query(api.tags.summary, { tag: 'hackx-2026' }),
+    ).toMatchObject({ tag: 'hackx-2026', projectCount: 3 })
+  })
+
+  it('keeps the tag index in step with topic edits', async () => {
+    const owner = await seedUser(t, { username: 'ada' })
+    const projectId = await seedProject(t, {
+      ownerId: owner,
+      name: 'engine',
+      githubTopics: ['maps'],
+    })
+    await indexTopics(t)
+
+    await as(t, 'ada').mutation(api.projects.updateTopics, {
+      projectId,
+      topics: ['maps', 'mapmaking', 'geo'],
+    })
+    expect(await t.query(api.tags.suggest, { prefix: '#map' })).toEqual([
+      { topic: 'mapmaking', projectCount: 1 },
+      { topic: 'maps', projectCount: 1 },
+    ])
+
+    await as(t, 'ada').mutation(api.projects.updateTopics, {
+      projectId,
+      topics: ['geo'],
+    })
+    expect(await t.query(api.tags.suggest, { prefix: 'map' })).toEqual([])
+    expect(await tagPage(t, 'geo')).toEqual(['ada/engine'])
+
+    await as(t, 'ada').mutation(api.projects.updateVisibility, {
+      projectId,
+      isVisible: false,
+    })
+    expect(await tagPage(t, 'geo')).toEqual([])
+    expect(await t.query(api.tags.suggest, { prefix: 'geo' })).toEqual([])
+  })
+
+  it('finds #tag matches in search beyond the most recent projects', async () => {
+    const viewer = await seedUser(t, { username: 'viewer' })
+    const owner = await seedUser(t, { username: 'old', cityId: null })
+    await seedProject(t, {
+      ownerId: owner,
+      name: 'ancient',
+      githubTopics: ['rare-tag'],
+      addedAt: daysAgo(400),
+    })
+    const filler = await seedUser(t, { username: 'filler' })
+    for (let index = 0; index < 60; index += 1) {
+      await seedProject(t, {
+        ownerId: filler,
+        name: `filler-${index}`,
+        addedAt: daysAgo(index),
+      })
+    }
+    await indexTopics(t)
+    void viewer
+
+    const result = await as(t, 'viewer').query(api.explore.searchProjects, {
+      q: '#rare-tag',
+    })
+    expect(result.projects.map((project) => project.fullName)).toEqual([
+      'old/ancient',
+    ])
+    const plain = await as(t, 'viewer').query(api.explore.searchProjects, {
+      q: 'rare-tag',
+    })
+    expect(plain.projects.map((project) => project.fullName)).toContain(
+      'old/ancient',
+    )
+  })
+
+  it('trends tags used by several builders and skips generic ones', () => {
+    const rows = [
+      { topic: 'hackx', ownerId: 'a' },
+      { topic: 'hackx', ownerId: 'b' },
+      { topic: 'solo', ownerId: 'a' },
+      { topic: 'solo', ownerId: 'a' },
+      { topic: 'react', ownerId: 'a' },
+      { topic: 'react', ownerId: 'b' },
+    ] as unknown as Parameters<typeof scoreTrendingTopics>[0]
+    expect(
+      scoreTrendingTopics(rows, new Map([['hackx', 2]])).map(
+        (entry) => entry.topic,
+      ),
+    ).toEqual(['hackx'])
+  })
+})
+
+describe('events', () => {
+  let t: T
+  let organizer: Id<'users'>
+
+  beforeEach(async () => {
+    vi.useFakeTimers({ now: NOW })
+    t = convexTest(schema, modules)
+    rateLimiterTest.register(t)
+    organizer = await seedUser(t, { username: 'org' })
+    await seedProject(t, { ownerId: organizer, name: 'org-project' })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  async function createEvent(overrides: Record<string, unknown> = {}) {
+    const { slug } = await as(t, 'org').mutation(
+      api.events.create,
+      eventArgs(overrides),
+    )
+    const event = await t.query(api.events.getBySlug, { slug })
+    return event!
+  }
+
+  async function builder(username: string) {
+    const userId = await seedUser(t, { username, cityId: null })
+    const projectId = await seedProject(t, {
+      ownerId: userId,
+      name: `${username}-app`,
+    })
+    return { userId, projectId }
+  }
+
+  it('requires public work to create an event and unique tags', async () => {
+    await seedUser(t, { username: 'newbie' })
+    await expect(
+      as(t, 'newbie').mutation(api.events.create, eventArgs()),
+    ).rejects.toThrow(/at least one public project/)
+
+    const event = await createEvent()
+    expect(event).toMatchObject({
+      slug: 'build-weekend-bengaluru',
+      tag: 'buildweekend26',
+      isListed: false,
+      phase: 'live',
+      links: [{ kind: 'luma', url: 'https://lu.ma/buildweekend' }],
+    })
+    expect(event.organizers.map((person) => person.username)).toEqual(['org'])
+
+    await expect(
+      as(t, 'org').mutation(
+        api.events.create,
+        eventArgs({ name: 'Another one' }),
+      ),
+    ).rejects.toThrow(/already uses #buildweekend26/)
+    expect(
+      await t.query(api.events.tagAvailability, { tag: 'BuildWeekend26' }),
+    ).toMatchObject({ takenBy: { slug: 'build-weekend-bengaluru' } })
+  })
+
+  it('rejects http links and impossible dates', async () => {
+    await expect(
+      as(t, 'org').mutation(
+        api.events.create,
+        eventArgs({ links: [{ url: 'http://devpost.com/x', title: null }] }),
+      ),
+    ).rejects.toThrow(/https/)
+    await expect(
+      as(t, 'org').mutation(
+        api.events.create,
+        eventArgs({ submissionDeadline: NOW }),
+      ),
+    ).rejects.toThrow(/deadline/)
+  })
+
+  it('records submissions, tags the project and lists after three builders', async () => {
+    const event = await createEvent()
+    const builders = await Promise.all(
+      ['b1', 'b2', 'b3'].map((name) => builder(name)),
+    )
+
+    for (const [index, item] of builders.entries()) {
+      await as(t, `b${index + 1}`).mutation(api.events.submit, {
+        eventId: event._id,
+        projectId: item.projectId,
+      })
+    }
+
+    const listed = await t.query(api.events.getBySlug, { slug: event.slug })
+    expect(listed).toMatchObject({
+      isListed: true,
+      submissionCount: 3,
+      submitterCount: 3,
+      participantCount: 3,
+    })
+    const project = await t.run((ctx) => ctx.db.get(builders[0]!.projectId))
+    expect(project?.locatic.tags).toContain('buildweekend26')
+    expect((await tagPage(t, 'buildweekend26')).length).toBe(3)
+
+    const gallery = await t.query(api.events.listSubmissions, {
+      eventId: event._id,
+      paginationOpts: PAGE,
+    })
+    expect(gallery.page.map((row) => row.submittedAt)).toEqual([NOW, NOW, NOW])
+    expect(
+      (await t.query(api.events.list, { filter: 'now' })).map(
+        (item) => item.slug,
+      ),
+    ).toEqual([event.slug])
+
+    await expect(
+      as(t, 'b1').mutation(api.events.submit, {
+        eventId: event._id,
+        projectId: builders[0]!.projectId,
+      }),
+    ).rejects.toThrow(/already submitted/)
+    await expect(
+      as(t, 'b1').mutation(api.events.submit, {
+        eventId: event._id,
+        projectId: builders[1]!.projectId,
+      }),
+    ).rejects.toThrow(/Project not found/)
+
+    const submissionId = gallery.page.find(
+      (row) => row.project.fullName === 'b1/b1-app',
+    )!.submissionId
+    await as(t, 'b1').mutation(api.events.withdraw, { submissionId })
+    expect(
+      await t.query(api.events.getBySlug, { slug: event.slug }),
+    ).toMatchObject({ submissionCount: 2, submitterCount: 2, isListed: true })
+  })
+
+  it('enforces the submission window and marks late work', async () => {
+    const upcoming = await createEvent({
+      tag: 'later',
+      name: 'Later jam',
+      startsAt: NOW + DAY_MS,
+      endsAt: NOW + 2 * DAY_MS,
+      submissionDeadline: NOW + 3 * DAY_MS,
+    })
+    const { projectId } = await builder('early')
+    await expect(
+      as(t, 'early').mutation(api.events.submit, {
+        eventId: upcoming._id,
+        projectId,
+      }),
+    ).rejects.toThrow(/open when the event starts/)
+
+    const ended = await createEvent({
+      tag: 'ended-jam',
+      name: 'Ended jam',
+      startsAt: NOW - 3 * DAY_MS,
+      endsAt: NOW - 2 * DAY_MS,
+      submissionDeadline: NOW - DAY_MS,
+    })
+    expect(
+      await as(t, 'early').mutation(api.events.submit, {
+        eventId: ended._id,
+        projectId,
+      }),
+    ).toEqual({ isLate: true })
+
+    const closed = await createEvent({
+      tag: 'closed-jam',
+      name: 'Closed jam',
+      startsAt: NOW - 3 * DAY_MS,
+      endsAt: NOW - 2 * DAY_MS,
+      submissionDeadline: NOW - DAY_MS,
+      lateSubmissions: 'block',
+    })
+    await expect(
+      as(t, 'early').mutation(api.events.submit, {
+        eventId: closed._id,
+        projectId,
+      }),
+    ).rejects.toThrow(/closed/)
+  })
+
+  it('hides an event after enough distinct reports', async () => {
+    const event = await createEvent()
+    for (let index = 0; index < REPORT_HIDE_THRESHOLD; index += 1) {
+      await seedUser(t, { username: `r${index}` })
+      await as(t, `r${index}`).mutation(api.events.report, {
+        eventId: event._id,
+        reason: 'spam',
+      })
+      // Repeat reports from the same account do not count twice.
+      await as(t, `r${index}`).mutation(api.events.report, {
+        eventId: event._id,
+        reason: 'spam',
+      })
+    }
+    expect(await t.query(api.events.getBySlug, { slug: event.slug })).toBe(null)
+    expect(
+      await as(t, 'org').query(api.events.getBySlug, { slug: event.slug }),
+    ).toMatchObject({ isHidden: true })
+  })
+
+  it('erases a purged builder from events and retires orphaned events', async () => {
+    const event = await createEvent()
+    const { projectId } = await builder('leaver')
+    await as(t, 'leaver').mutation(api.events.submit, {
+      eventId: event._id,
+      projectId,
+    })
+
+    await purgeFixtureAccount(
+      t,
+      (await t.run((ctx) =>
+        ctx.db
+          .query('users')
+          .withIndex('by_github_username', (q) =>
+            q.eq('github.username', 'leaver'),
+          )
+          .unique(),
+      ))!._id,
+    )
+    expect(
+      await t.query(api.events.getBySlug, { slug: event.slug }),
+    ).toMatchObject({ submissionCount: 0, participantCount: 0 })
+
+    await purgeFixtureAccount(t, organizer)
+    expect(await t.query(api.events.getBySlug, { slug: event.slug })).toBe(null)
+  })
+})

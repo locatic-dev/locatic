@@ -21,6 +21,45 @@ export const Route = createFileRoute('/_app/saved')({
   component: SavedPage,
 })
 
+/**
+ * Mirrors `ProjectCard` `variant="row"` inside `cardSheetClass`: author line,
+ * title, two description lines, the metadata strip and the action row, so
+ * the first page lands where the skeleton was.
+ */
+function SavedProjectRowSkeleton() {
+  return (
+    <div className="@container flex flex-col gap-3 bg-surface px-5 py-4">
+      <div className="flex flex-col gap-1.5">
+        <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <div className="flex items-center gap-2.5 pointer-coarse:min-h-11">
+            <Skeleton className="size-8 shrink-0 rounded-full" />
+            <Skeleton className="h-3 w-24" />
+          </div>
+          <div className="flex h-lh items-center text-eyebrow @max-xl:-mt-2 @max-xl:basis-full @max-xl:pl-10.5">
+            <Skeleton className="h-2.5 w-20" />
+          </div>
+        </div>
+        <div className="flex h-lh items-center text-title">
+          <Skeleton className="h-4 w-3/5" />
+        </div>
+        <div className="flex h-lh items-center text-body">
+          <Skeleton className="h-3 w-full" />
+        </div>
+        <div className="flex h-lh items-center text-body">
+          <Skeleton className="h-3 w-3/4" />
+        </div>
+      </div>
+      <div className="flex h-lh items-center font-mono text-label">
+        <Skeleton className="h-2.5 w-48" />
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        <Skeleton className="h-7 w-24 rounded-full pointer-coarse:h-11" />
+        <Skeleton className="h-7 w-28 rounded-control pointer-coarse:h-11" />
+      </div>
+    </div>
+  )
+}
+
 /** The viewer's private saved projects, most recently saved first. */
 function SavedPage() {
   const navigate = Route.useNavigate()
@@ -39,11 +78,13 @@ function SavedPage() {
       <div className="lx-page-scroll flex-1">
         <div className="lx-page-width-feed flex flex-col gap-2">
           {saved.status === 'LoadingFirstPage' && (
-            <div role="status" className="flex flex-col gap-2">
+            <div role="status">
               <span className="sr-only">loading saved projects</span>
-              {Array.from({ length: 3 }, (_, index) => (
-                <Skeleton key={index} className="h-36 w-full rounded-card" />
-              ))}
+              <div aria-hidden="true" className={cardSheetClass}>
+                {Array.from({ length: 3 }, (_, index) => (
+                  <SavedProjectRowSkeleton key={index} />
+                ))}
+              </div>
             </div>
           )}
 
