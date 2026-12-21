@@ -5,7 +5,7 @@ import type { Id } from '../_generated/dataModel'
 import type { Doc } from './types'
 import { resolveProjectOwnerLogin } from './project_route'
 import { getProjectReactionCounts } from './reactions'
-import { getProjectTopics } from './topics'
+import { indexedProjectTopics } from './project_topics'
 import {
   buildStatusValidator,
   locationDisclosureValidator,
@@ -410,7 +410,7 @@ export async function buildProjectCardPreview(
     commentsCount: project.locatic.commentsCount,
     postsCount: project.locatic.postsCount ?? 0,
     // The card shows exactly the topics the Explore filter tests.
-    topics: getProjectTopics(project),
+    topics: indexedProjectTopics(project),
     lastCommitAt: project.github.lastCommitAt,
     updatedAt: project.updatedAt,
     authorName: ownerDisplayName,

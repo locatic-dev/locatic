@@ -15,6 +15,9 @@ describe('event formatting', () => {
     expect(
       formatEventDates(Date.UTC(2026, 8, 26, 10), Date.UTC(2026, 8, 26, 18)),
     ).toBe('Sep 26, 2026')
+    expect(
+      formatEventDates(Date.UTC(2026, 11, 30, 10), Date.UTC(2027, 0, 2, 18)),
+    ).toBe('Dec 30, 2026 – Jan 2, 2027')
     expect(formatEventTime(Date.UTC(2026, 8, 26, 14, 30))).toBe(
       'Sep 26, 2026, 14:30 UTC',
     )

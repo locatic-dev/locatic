@@ -134,6 +134,16 @@ describe('profile-card helpers', () => {
     )
   })
 
+  it('keeps markdown intact for display names with brackets', () => {
+    const md = buildProfileCardMarkdown(
+      { displayName: 'Ri[y]aan `(dev)`', githubUsername: 'riyaan' },
+      DEFAULT_PROFILE_CARD_OPTIONS,
+    )
+    expect(md).toBe(
+      '[![Riyaan dev (@riyaan) on Locatic](https://locatic.dev/api/card/u/riyaan)](https://locatic.dev/u/riyaan)',
+    )
+  })
+
   it('renders escaped SVG cards in both wide and square formats', () => {
     const data = buildProfileCardData({
       bio: 'Building <fast> & reliable tools',

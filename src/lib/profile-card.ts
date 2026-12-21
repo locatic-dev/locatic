@@ -410,7 +410,10 @@ export function buildProfileCardMarkdown(
 ): string {
   const profileUrl = buildProfileShareUrl(data.githubUsername)
   const imageUrl = buildProfileCardSvgUrl(data.githubUsername, options)
-  const alt = `${data.displayName} (@${data.githubUsername}) on Locatic`
+  // Brackets, parens and backticks in a display name would end the alt
+  // text or the link early in the pasted markdown.
+  const name = data.displayName.replace(/[[\]()`]/g, '').trim()
+  const alt = `${name || data.githubUsername} (@${data.githubUsername}) on Locatic`
   return `[![${alt}](${imageUrl})](${profileUrl})`
 }
 

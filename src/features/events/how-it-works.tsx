@@ -168,9 +168,8 @@ export const organizerGroups: RuleGroup[] = [
     items: [
       'listed in events and explore after 3 submitters or 5 active builders',
       'explore shows events on now, starting within 14 days, or ended within 14 days',
-      'listed events with no submissions drop off 14 days after the deadline',
+      'events with no submissions are deleted 14 days after the deadline',
       'the tag page, explore search and trending tags surface its projects',
-      '5 reports hide the event',
     ],
   },
 ]

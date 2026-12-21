@@ -84,7 +84,10 @@ export const Route = createFileRoute('/api/card/u/$username')({
         return new Response(svg, {
           headers: {
             'Content-Type': 'image/svg+xml; charset=utf-8',
-            'Cache-Control': 'public, max-age=300, s-maxage=600',
+            // Short-lived: privacy changes (hiding a city or links) must
+            // reach embeds quickly.
+            'Cache-Control': 'public, max-age=60, s-maxage=60, must-revalidate',
+            'Content-Security-Policy': "default-src 'none'",
             'X-Content-Type-Options': 'nosniff',
           },
         })

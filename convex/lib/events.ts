@@ -23,13 +23,14 @@ export const EVENT_LIMITS = {
  * Listing rules. Events start unlisted and work by link; they join `/events`
  * and Explore once real builders use them: enough distinct builders
  * submitted, or enough participants who have public work on Locatic.
- * Listing is sticky; only reports or deletion take an event out.
+ * Listing is sticky; only deletion takes an event out.
  */
 export const LISTING_MIN_SUBMITTERS = 3
 export const LISTING_MIN_ACTIVE_PARTICIPANTS = 5
-/** Distinct reports that hide an event without an admin. */
-export const REPORT_HIDE_THRESHOLD = 5
-/** Ended events nobody submitted to leave listings after this long. */
+/**
+ * Events nobody submitted to leave listings this long after their deadline,
+ * and `events.purgeInactive` then deletes them for good.
+ */
 export const EMPTY_EVENT_GRACE_MS = 14 * DAY_MS
 /** Explore shows upcoming events only this close to their start. */
 export const UPCOMING_WINDOW_MS = 14 * DAY_MS
@@ -76,7 +77,7 @@ export function meetsListingThreshold(
 
 /** The listing fields after a count change: listing only ever turns on. */
 export function nextListingState(event: Doc<'events'>, now: number) {
-  if (event.isListed || event.hiddenAt !== null || event.deletedAt !== null) {
+  if (event.isListed || event.deletedAt !== null) {
     return null
   }
   return meetsListingThreshold(event)
@@ -86,7 +87,7 @@ export function nextListingState(event: Doc<'events'>, now: number) {
 
 /** Whether a listed event still belongs in public lists at `now`. */
 export function isFreshForListings(event: Doc<'events'>, now: number) {
-  if (!event.isListed || event.hiddenAt !== null || event.deletedAt !== null) {
+  if (!event.isListed || event.deletedAt !== null) {
     return false
   }
   return !(
@@ -96,16 +97,21 @@ export function isFreshForListings(event: Doc<'events'>, now: number) {
 }
 
 export function isEventPubliclyReadable(event: Doc<'events'> | null) {
-  return Boolean(event && event.deletedAt === null && event.hiddenAt === null)
+  return Boolean(event && event.deletedAt === null)
 }
 
-export async function listEventsForTag(db: DatabaseReader, tag: string) {
+/** Listed events using a tag, newest first; unlisted ones work by link only. */
+export async function listEventsForTag(
+  db: DatabaseReader,
+  tag: string,
+  now: number,
+) {
   const events = await db
     .query('events')
     .withIndex('by_tag', (query) => query.eq('tag', tag))
-    .take(10)
+    .take(50)
   return events
-    .filter((event) => isEventPubliclyReadable(event))
+    .filter((event) => isFreshForListings(event, now))
     .sort((left, right) => right.startsAt - left.startsAt)
     .slice(0, 5)
 }
@@ -177,7 +183,12 @@ export type EventInput = {
 export function normalizeEventInput(
   input: EventInput,
   now: number,
-  { isUpdate = false }: { isUpdate?: boolean } = {},
+  {
+    previousStartsAt,
+  }: {
+    /** On update: the stored start, which may stay where it is. */
+    previousStartsAt?: number
+  } = {},
 ) {
   const name = input.name.trim().replace(/\s+/g, ' ')
   if (name.length < 3) {
@@ -218,15 +229,18 @@ export function normalizeEventInput(
       'Submissions can stay open at most 30 days after the event',
     )
   }
-  if (!isUpdate && startsAt - now > EVENT_LIMITS.maxStartAheadMs) {
-    throw new ConvexError('Events can be created at most a year ahead')
+  // A new or moved start must sit within the creation window; an update
+  // that keeps the start may save an event that has long since begun.
+  const startMoved = startsAt !== previousStartsAt
+  if (startMoved && startsAt - now > EVENT_LIMITS.maxStartAheadMs) {
+    throw new ConvexError('Events can start at most a year ahead')
   }
   if (
-    !isUpdate &&
+    startMoved &&
     now - startsAt > EVENT_LIMITS.maxStartBehindMs &&
     endsAt < now
   ) {
-    throw new ConvexError('This event ended too long ago to add')
+    throw new ConvexError('This event ended too long ago')
   }
   if (input.links.length > EVENT_LIMITS.linksMax) {
     throw new ConvexError(

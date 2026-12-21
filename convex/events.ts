@@ -13,9 +13,9 @@ import {
 } from './_generated/server'
 import { getViewerFromAuth, getViewerOrThrow } from './lib/auth'
 import {
+  EMPTY_EVENT_GRACE_MS,
   EVENT_LIMITS,
   RECENTLY_ENDED_MS,
-  REPORT_HIDE_THRESHOLD,
   UPCOMING_WINDOW_MS,
   getEventPhase,
   getSubmissionTiming,
@@ -43,7 +43,6 @@ import {
   eventLateSubmissionsValidator,
   eventLinkValidator,
   eventModeValidator,
-  eventReportReasonValidator,
 } from './lib/validators'
 
 const eventInputFields = {
@@ -205,7 +204,7 @@ async function findActiveEventWithTag(
   const events = await ctx.db
     .query('events')
     .withIndex('by_tag', (query) => query.eq('tag', tag))
-    .take(10)
+    .take(200)
   return (
     events.find(
       (event) => event.deletedAt === null && event._id !== exceptId,
@@ -256,7 +255,6 @@ export const getBySlug = query({
       links: v.array(eventLinkValidator),
       cityId: v.union(v.id('cities'), v.null()),
       activeParticipantCount: v.number(),
-      isHidden: v.boolean(),
       createdAt: v.number(),
       organizers: v.array(personValidator),
       viewer: v.union(
@@ -264,9 +262,7 @@ export const getBySlug = query({
         v.object({
           isOrganizer: v.boolean(),
           isParticipant: v.boolean(),
-          hasReported: v.boolean(),
           submissionCount: v.number(),
-          canCreateEvents: v.boolean(),
         }),
       ),
       submission: v.union(
@@ -285,8 +281,6 @@ export const getBySlug = query({
     const viewerIsOrganizer = viewer
       ? await isOrganizer(ctx, event._id, viewer._id)
       : false
-    // Reported-away events stay readable to their organizers only.
-    if (event.hiddenAt !== null && !viewerIsOrganizer) return null
 
     const now = Date.now()
     const organizerRows = await getOrganizerRows(ctx, event._id)
@@ -299,17 +293,11 @@ export const getBySlug = query({
 
     let viewerState = null
     if (viewer) {
-      const [participant, report, submissions] = await Promise.all([
+      const [participant, submissions] = await Promise.all([
         ctx.db
           .query('event_participants')
           .withIndex('by_event_user', (query) =>
             query.eq('eventId', event._id).eq('userId', viewer._id),
-          )
-          .unique(),
-        ctx.db
-          .query('event_reports')
-          .withIndex('by_event_reporter', (query) =>
-            query.eq('eventId', event._id).eq('reporterId', viewer._id),
           )
           .unique(),
         ctx.db
@@ -322,9 +310,7 @@ export const getBySlug = query({
       viewerState = {
         isOrganizer: viewerIsOrganizer,
         isParticipant: participant !== null,
-        hasReported: report !== null,
         submissionCount: submissions.length,
-        canCreateEvents: viewer.stats.projectsCount > 0,
       }
     }
 
@@ -335,7 +321,6 @@ export const getBySlug = query({
       links: event.links,
       cityId: event.cityId,
       activeParticipantCount: event.activeParticipantCount,
-      isHidden: event.hiddenAt !== null,
       createdAt: event.createdAt,
       organizers,
       viewer: viewerState,
@@ -377,11 +362,7 @@ export const listSubmissions = query({
     const viewer = await getViewerFromAuth(ctx)
     const viewerIsOrganizer =
       event && viewer ? await isOrganizer(ctx, event._id, viewer._id) : false
-    if (
-      !event ||
-      event.deletedAt !== null ||
-      (event.hiddenAt !== null && !viewerIsOrganizer)
-    ) {
+    if (!event || event.deletedAt !== null) {
       return { page: [], isDone: true, continueCursor: '' }
     }
     const rows = await ctx.db
@@ -606,10 +587,7 @@ export const tagAvailability = query({
     return {
       tag,
       projectCount: row?.projectCount ?? 0,
-      takenBy:
-        event && event.hiddenAt === null
-          ? { slug: event.slug, name: event.name }
-          : null,
+      takenBy: event ? { slug: event.slug, name: event.name } : null,
     }
   },
 })
@@ -741,10 +719,8 @@ export const create = mutation({
       submitterCount: 0,
       participantCount: 0,
       activeParticipantCount: 0,
-      reportCount: 0,
       isListed: false,
       listedAt: null,
-      hiddenAt: null,
       deletedAt: null,
       createdAt: now,
       updatedAt: now,
@@ -764,7 +740,9 @@ export const update = mutation({
     const event = await requireOrganizer(ctx, eventId, viewer)
     await enforceRateLimit(ctx, 'eventWrite', String(viewer._id))
     const now = Date.now()
-    const input = normalizeEventInput(args, now, { isUpdate: true })
+    const input = normalizeEventInput(args, now, {
+      previousStartsAt: event.startsAt,
+    })
     if (input.tag !== event.tag) {
       if (event.submissionCount > 0) {
         throw new ConvexError(
@@ -855,7 +833,6 @@ export const join = mutation({
   handler: async (ctx, args) => {
     const viewer = await getViewerOrThrow(ctx)
     const event = await requireLiveEvent(ctx, args.eventId)
-    if (event.hiddenAt !== null) throw new ConvexError('Event not found')
     await enforceRateLimit(ctx, 'eventWrite', String(viewer._id))
     await addParticipant(ctx, event, viewer, Date.now())
     return null
@@ -913,7 +890,6 @@ export const submit = mutation({
   handler: async (ctx, args) => {
     const viewer = await getViewerOrThrow(ctx)
     let event = await requireLiveEvent(ctx, args.eventId)
-    if (event.hiddenAt !== null) throw new ConvexError('Event not found')
     const project = await ctx.db.get(args.projectId)
     if (!project || project.ownerId !== viewer._id) {
       throw new ConvexError('Project not found')
@@ -1000,38 +976,84 @@ export const withdraw = mutation({
   },
 })
 
-export const report = mutation({
-  args: { eventId: v.id('events'), reason: eventReportReasonValidator },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    const viewer = await getViewerOrThrow(ctx)
-    const event = await requireLiveEvent(ctx, args.eventId)
-    if (await isOrganizer(ctx, event._id, viewer._id)) {
-      throw new ConvexError('Organizers cannot report their own event')
-    }
-    const existing = await ctx.db
-      .query('event_reports')
-      .withIndex('by_event_reporter', (query) =>
-        query.eq('eventId', event._id).eq('reporterId', viewer._id),
-      )
-      .unique()
-    if (existing) return null
-    await enforceRateLimit(ctx, 'contentReport', String(viewer._id))
+// ---------------------------------------------------------------------------
+// Inactive events
+
+const PURGE_BATCH = 50
+const PURGE_ROW_BUDGET = 1_000
+
+/**
+ * Deletes events nobody submitted to once their deadline is
+ * `EMPTY_EVENT_GRACE_MS` behind, with their organizer and participant rows.
+ * Builders who never showed up mean the event never happened; events with
+ * any submission are kept. Runs daily and continues itself until done.
+ */
+export const purgeInactive = internalMutation({
+  args: {},
+  returns: v.object({ deleted: v.number() }),
+  handler: async (ctx) => {
     const now = Date.now()
-    await ctx.db.insert('event_reports', {
-      eventId: event._id,
-      reporterId: viewer._id,
-      reason: args.reason,
-      createdAt: now,
-    })
-    const reportCount = event.reportCount + 1
-    const hide = event.hiddenAt === null && reportCount >= REPORT_HIDE_THRESHOLD
-    await ctx.db.patch(event._id, {
-      reportCount,
-      ...(hide ? { hiddenAt: now, isListed: false } : {}),
-      updatedAt: now,
-    })
-    return null
+    const events = await ctx.db
+      .query('events')
+      .withIndex('by_submissions_deadline', (query) =>
+        query
+          .eq('submissionCount', 0)
+          .lt('submissionDeadline', now - EMPTY_EVENT_GRACE_MS),
+      )
+      .take(PURGE_BATCH)
+    let deleted = 0
+    let more = false
+    for (const event of events) {
+      const submission = await ctx.db
+        .query('event_submissions')
+        .withIndex('by_event_submitted', (query) =>
+          query.eq('eventId', event._id),
+        )
+        .first()
+      if (submission) {
+        // The count drifted; correct it so the index stops matching.
+        const rows = await ctx.db
+          .query('event_submissions')
+          .withIndex('by_event_submitted', (query) =>
+            query.eq('eventId', event._id),
+          )
+          .collect()
+        await patchEventCounts(
+          ctx,
+          event,
+          {
+            submissionCount: rows.length,
+            submitterCount: new Set(rows.map((row) => row.submittedBy)).size,
+          },
+          now,
+        )
+        continue
+      }
+      // Participant lists can be long: delete a bounded slice per run and
+      // leave the event, still matching, for the next one.
+      const people = [
+        ...(await ctx.db
+          .query('event_organizers')
+          .withIndex('by_event_user', (query) => query.eq('eventId', event._id))
+          .take(PURGE_ROW_BUDGET)),
+        ...(await ctx.db
+          .query('event_participants')
+          .withIndex('by_event_user', (query) => query.eq('eventId', event._id))
+          .take(PURGE_ROW_BUDGET)),
+      ]
+      const slice = people.slice(0, PURGE_ROW_BUDGET)
+      await Promise.all(slice.map((row) => ctx.db.delete(row._id)))
+      if (people.length > PURGE_ROW_BUDGET) {
+        more = true
+        break
+      }
+      await ctx.db.delete(event._id)
+      deleted += 1
+    }
+    if (more || events.length === PURGE_BATCH) {
+      await ctx.scheduler.runAfter(0, internal.events.purgeInactive, {})
+    }
+    return { deleted }
   },
 })
 

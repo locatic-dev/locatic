@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   getSettingsAccountStateFromForm,
+  getSettingsAccountStateFromViewer,
   getSettingsDirty,
   getSettingsLinkErrors,
   type SettingsAccountFormState,
@@ -126,5 +127,27 @@ describe('settings link validation', () => {
     expect(errors.website).toMatch(/valid.*URL/)
     expect(errors.linkedin).toMatch(/valid.*URL/)
     expect(errors.kaggle).toMatch(/valid kaggle/)
+  })
+})
+
+describe('getSettingsAccountStateFromViewer', () => {
+  it('normalizes stored values the same way as the form', () => {
+    const viewer = {
+      displayName: '  Avinash Changrani ',
+      bio: 'Building what others can imagine\n',
+      buildStatus: 'open_to_collab' as const,
+      cityId: 'city_blr',
+      socialLinks: { x: 'https://x.com/avi' },
+    }
+    const initial = getSettingsAccountStateFromViewer(viewer)
+    const current = getSettingsAccountStateFromForm({
+      displayName: viewer.displayName,
+      bio: viewer.bio,
+      buildStatus: viewer.buildStatus,
+      cityId: viewer.cityId,
+      links: { x: viewer.socialLinks.x },
+    })
+    expect(initial.displayName).toBe('Avinash Changrani')
+    expect(getSettingsDirty(initial, current)).toBe(false)
   })
 })

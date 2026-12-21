@@ -68,6 +68,7 @@ import { cardSheetClass } from '@/components/ui/card-sheet'
 import { ProjectReactionBar } from '@/features/projects/reactions/project-reaction-bar'
 import { ProjectOwnerCard } from '@/features/projects/project-owner-card'
 import { ProjectTopicEditor } from '@/features/projects/project-topic-editor'
+import { toValidProjectTopics } from '@/features/projects/topic-list'
 import {
   buildProjectReturnHref,
   getCommentExpansionPath,
@@ -246,7 +247,7 @@ export function ProjectView({
       return
     }
 
-    const nextTopics = [...projectTopics, topic]
+    const nextTopics = toValidProjectTopics([...projectTopics, topic])
     setPendingTopics(true)
     try {
       await updateProjectTopics({
@@ -274,7 +275,9 @@ export function ProjectView({
     try {
       await updateProjectTopics({
         projectId: detail.project._id,
-        topics: projectTopics.filter((item) => item !== topic),
+        topics: toValidProjectTopics(
+          projectTopics.filter((item) => item !== topic),
+        ),
       })
       await queryClient.invalidateQueries({ queryKey: projectDetailQueryKey })
     } catch (error) {

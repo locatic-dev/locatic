@@ -14,7 +14,7 @@ import {
   seedProject,
   seedUser,
 } from './__tests__/fixtures.helpers'
-import { REPORT_HIDE_THRESHOLD } from './lib/events'
+import { EMPTY_EVENT_GRACE_MS } from './lib/events'
 import schema from './schema'
 import { scoreTrendingTopics } from './tags'
 
@@ -492,24 +492,99 @@ describe('events', () => {
     ).rejects.toThrow(/closed/)
   })
 
-  it('hides an event after enough distinct reports', async () => {
+  it('deletes events nobody submitted to once the grace period passes', async () => {
+    const empty = await createEvent({ tag: 'empty-jam', name: 'Empty jam' })
+    const used = await createEvent({ tag: 'used-jam', name: 'Used jam' })
+    const { projectId } = await builder('maker')
+    await builder('watcher')
+    await as(t, 'watcher').mutation(api.events.join, { eventId: empty._id })
+    await as(t, 'maker').mutation(api.events.submit, {
+      eventId: used._id,
+      projectId,
+    })
+
+    // A day short of the grace period: both stay.
+    vi.setSystemTime(empty.submissionDeadline + EMPTY_EVENT_GRACE_MS - DAY_MS)
+    expect(await t.mutation(internal.events.purgeInactive, {})).toEqual({
+      deleted: 0,
+    })
+
+    vi.setSystemTime(empty.submissionDeadline + EMPTY_EVENT_GRACE_MS + DAY_MS)
+    expect(await t.mutation(internal.events.purgeInactive, {})).toEqual({
+      deleted: 1,
+    })
+    expect(await t.query(api.events.getBySlug, { slug: empty.slug })).toBe(null)
+    expect(
+      await t.query(api.events.getBySlug, { slug: used.slug }),
+    ).toMatchObject({ submissionCount: 1 })
+    const leftovers = await t.run(async (ctx) => [
+      ...(await ctx.db.query('event_organizers').collect()),
+      ...(await ctx.db.query('event_participants').collect()),
+    ])
+    expect(leftovers.every((row) => row.eventId === used._id)).toBe(true)
+  })
+
+  it('shows only listed events on their tag page', async () => {
     const event = await createEvent()
-    for (let index = 0; index < REPORT_HIDE_THRESHOLD; index += 1) {
-      await seedUser(t, { username: `r${index}` })
-      await as(t, `r${index}`).mutation(api.events.report, {
+    expect(
+      (await t.query(api.tags.summary, { tag: event.tag }))?.events ?? [],
+    ).toEqual([])
+
+    for (const name of ['b1', 'b2', 'b3']) {
+      const { projectId } = await builder(name)
+      await as(t, name).mutation(api.events.submit, {
         eventId: event._id,
-        reason: 'spam',
-      })
-      // Repeat reports from the same account do not count twice.
-      await as(t, `r${index}`).mutation(api.events.report, {
-        eventId: event._id,
-        reason: 'spam',
+        projectId,
       })
     }
-    expect(await t.query(api.events.getBySlug, { slug: event.slug })).toBe(null)
     expect(
-      await as(t, 'org').query(api.events.getBySlug, { slug: event.slug }),
-    ).toMatchObject({ isHidden: true })
+      (await t.query(api.tags.summary, { tag: event.tag }))?.events,
+    ).toMatchObject([{ slug: event.slug }])
+  })
+
+  it('keeps a moved start inside the creation window on edit', async () => {
+    const event = await createEvent()
+    const edit = (overrides: Record<string, unknown>) =>
+      as(t, 'org').mutation(api.events.update, {
+        eventId: event._id,
+        ...eventArgs(overrides),
+      })
+    const later = NOW + 400 * DAY_MS
+    await expect(
+      edit({
+        startsAt: later,
+        endsAt: later + DAY_MS,
+        submissionDeadline: later + 2 * DAY_MS,
+      }),
+    ).rejects.toThrow(/year ahead/)
+    const earlier = NOW - 90 * DAY_MS
+    await expect(
+      edit({
+        startsAt: earlier,
+        endsAt: earlier + DAY_MS,
+        submissionDeadline: earlier + 2 * DAY_MS,
+      }),
+    ).rejects.toThrow(/too long ago/)
+
+    // Long after it ran, an unchanged start still saves.
+    vi.setSystemTime(NOW + 60 * DAY_MS)
+    await edit({ description: 'Thanks for coming.' })
+  })
+
+  it('drops a purged project from event galleries and recounts', async () => {
+    const event = await createEvent()
+    const { userId, projectId } = await builder('gone')
+    await as(t, 'gone').mutation(api.events.submit, {
+      eventId: event._id,
+      projectId,
+    })
+    await purgeFixtureAccount(t, userId)
+    expect(
+      await t.query(api.events.getBySlug, { slug: event.slug }),
+    ).toMatchObject({ submissionCount: 0, submitterCount: 0 })
+    expect(
+      await t.run((ctx) => ctx.db.query('event_submissions').collect()),
+    ).toEqual([])
   })
 
   it('erases a purged builder from events and retires orphaned events', async () => {

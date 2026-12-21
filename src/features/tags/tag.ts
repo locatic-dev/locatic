@@ -12,10 +12,15 @@ export function normalizeTag(raw: string) {
     .replace(/-{2,}/g, '-')
 }
 
+/** Whether a normalized tag could be a topic (the server's `parseTagQuery`). */
+export function isValidTag(tag: string) {
+  return tag.length > 0 && tag.length <= 50 && !/^\d+$/.test(tag)
+}
+
 /** Whether a search box value asks for a tag (`#something`). */
 export function getTagQuery(raw: string): string | null {
   const trimmed = raw.trim()
   if (!trimmed.startsWith('#')) return null
   const tag = normalizeTag(trimmed)
-  return tag && tag.length <= 50 && !/^\d+$/.test(tag) ? tag : null
+  return isValidTag(tag) ? tag : null
 }

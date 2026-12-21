@@ -41,6 +41,12 @@ crons.interval(
   {},
 )
 crons.interval(
+  'delete events nobody submitted to daily',
+  { hours: 24 },
+  internal.events.purgeInactive,
+  {},
+)
+crons.interval(
   'prepare due community email draft daily',
   { hours: 24 },
   internal.emailDigest.prepareDue,

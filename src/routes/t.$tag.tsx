@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
 import { PublicPageFrame } from '@/components/app-shell/public-page-frame'
 import {
   FeedRoutePending,
@@ -7,7 +7,7 @@ import {
   ROUTE_PENDING_MS,
 } from '@/components/app-shell/route-pending'
 import { tagSummaryQueryOptions } from '@/features/tags/queries'
-import { normalizeTag } from '@/features/tags/tag'
+import { isValidTag, normalizeTag } from '@/features/tags/tag'
 import { TagPageView } from '@/features/tags/tag-page'
 import { guardPublicMemberRoute } from '@/lib/public-route-guard'
 import { seo } from '@/lib/seo'
@@ -20,7 +20,10 @@ import { seo } from '@/lib/seo'
 export const Route = createFileRoute('/t/$tag')({
   beforeLoad: async ({ context, location, params }) => {
     const tag = normalizeTag(params.tag)
-    if (tag && tag !== params.tag) {
+    // No project can carry it (empty, too long, digits only): a 404 instead
+    // of an indexable empty page.
+    if (!isValidTag(tag)) throw notFound()
+    if (tag !== params.tag) {
       throw redirect({
         to: '/t/$tag',
         params: { tag },

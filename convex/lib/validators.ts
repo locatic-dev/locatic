@@ -490,11 +490,3 @@ export const eventLinkValidator = v.object({
   url: v.string(),
   title: optionalStringValidator,
 })
-
-export const eventReportReasonValidator = v.union(
-  v.literal('spam'),
-  v.literal('not_a_build_event'),
-  v.literal('misleading'),
-  v.literal('abuse'),
-  v.literal('other'),
-)

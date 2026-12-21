@@ -7,13 +7,6 @@ import { toast } from 'sonner'
 import { api } from '../../../convex/_generated/api'
 import { Button } from '@/components/ui/button'
 import { cardSheetClass } from '@/components/ui/card-sheet'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LxAvatar } from '@/components/ui/lx-avatar'
 import { ProjectCard } from '@/components/ui/project-card'
@@ -24,7 +17,6 @@ import { getActionErrorMessage } from '@/lib/action-error'
 import {
   CalendarDays,
   ExternalLink,
-  Flag,
   GitCommitHorizontal,
   Globe,
   Rocket,
@@ -58,13 +50,6 @@ import { SubmitProjectDialog } from './submit-dialog'
 export type EventPagePayload = NonNullable<
   FunctionReturnType<typeof api.events.getBySlug>
 >
-
-const REPORT_REASONS = [
-  ['spam', 'spam or advertising'],
-  ['not_a_build_event', 'not a build event'],
-  ['misleading', 'misleading details'],
-  ['abuse', 'abusive content'],
-] as const
 
 function Section({
   id,
@@ -113,12 +98,24 @@ function PhaseBadge({ phase }: { phase: EventPagePayload['phase'] }) {
   )
 }
 
+function linkHost(url: string): string | null {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return null
+  }
+}
+
 function EventLinks({ links }: { links: EventPagePayload['links'] }) {
-  if (links.length === 0) return null
+  // A malformed stored URL skips its row instead of breaking the page.
+  const rows = links.flatMap((link) => {
+    const host = linkHost(link.url)
+    return host ? [{ link, host }] : []
+  })
+  if (rows.length === 0) return null
   return (
     <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2">
-      {links.map((link) => {
-        const host = new URL(link.url).hostname.replace(/^www\./, '')
+      {rows.map(({ link, host }) => {
         return (
           <li key={link.url}>
             <a
@@ -181,41 +178,6 @@ function PeopleList({
         </li>
       ))}
     </ul>
-  )
-}
-
-function ReportMenu({ event }: { event: EventPagePayload }) {
-  const report = useMutation(api.events.report)
-  if (!event.viewer || event.viewer.isOrganizer) return null
-  if (event.viewer.hasReported) {
-    return <span className="font-mono text-meta text-text-muted">reported</span>
-  }
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="touch" aria-label="report this event">
-          <Flag size={14} aria-hidden="true" />
-          report
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuLabel>why report it?</DropdownMenuLabel>
-        {REPORT_REASONS.map(([reason, label]) => (
-          <DropdownMenuItem
-            key={reason}
-            onSelect={() => {
-              report({ eventId: event._id, reason })
-                .then(() => toast.success('thanks, the report was recorded'))
-                .catch((error: unknown) =>
-                  toast.error(getActionErrorMessage(error)),
-                )
-            }}
-          >
-            {label}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
   )
 }
 
@@ -292,7 +254,6 @@ function EventActions({
         </Button>
       )}
       <HelpTip label="taking part" items={participantRules} />
-      <ReportMenu event={event} />
     </div>
   )
 }
@@ -444,9 +405,16 @@ export function EventPageView({
   event: EventPagePayload
   initialSubmitOpen?: boolean
 }) {
-  const [submitOpen, setSubmitOpen] = useState(
-    initialSubmitOpen && event.submission.allowed && event.viewer !== null,
-  )
+  const shouldOpenSubmit =
+    initialSubmitOpen && event.submission.allowed && event.viewer !== null
+  const [submitOpen, setSubmitOpen] = useState(shouldOpenSubmit)
+  // `?submit=1` can arrive after mount (client navigation, or the viewer
+  // loading in after sign-in): open the dialog whenever it turns true.
+  const [openedFor, setOpenedFor] = useState(shouldOpenSubmit)
+  if (shouldOpenSubmit !== openedFor) {
+    setOpenedFor(shouldOpenSubmit)
+    if (shouldOpenSubmit) setSubmitOpen(true)
+  }
   const place = [
     EVENT_KIND_LABELS[event.kind],
     EVENT_MODE_LABELS[event.mode],
@@ -457,15 +425,6 @@ export function EventPageView({
 
   return (
     <div className="lx-page-width-feed flex flex-col gap-6">
-      {event.isHidden && (
-        <p
-          role="status"
-          className="m-0 rounded-card border border-danger/40 px-4 py-3 text-body text-danger"
-        >
-          this event was hidden after reports from several builders. only
-          organizers can see it.
-        </p>
-      )}
       <header className="flex min-w-0 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <PhaseBadge phase={event.phase} />
@@ -496,7 +455,7 @@ export function EventPageView({
             ]}
           />
         </p>
-        {!event.isListed && !event.isHidden && (
+        {!event.isListed && (
           <p className="m-0 text-meta text-text-muted">
             unlisted: shareable by link. it appears in events once a few
             builders submit or join.

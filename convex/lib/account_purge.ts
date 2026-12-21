@@ -39,7 +39,6 @@ const PURGE_TABLES = [
   'project_releases',
   'posts',
   'projects',
-  'event_reports',
   'event_participants',
   'event_submissions',
   'event_organizers',
@@ -295,11 +294,6 @@ function globalSource(
       return rowsSource(() => ctx.db.query('posts'), visit.posts)
     case 'projects':
       return rowsSource(() => ctx.db.query('projects'), visit.projects)
-    case 'event_reports':
-      return rowsSource(
-        () => ctx.db.query('event_reports'),
-        visit.event_reports,
-      )
     case 'event_participants':
       return rowsSource(
         () => ctx.db.query('event_participants'),
@@ -596,16 +590,6 @@ function indexedSources(
     case 'home_feed_items':
     case 'pulse_snapshots':
       return [globalSource(ctx, table, visit)]
-    case 'event_reports':
-      return [
-        rowsSource(
-          () =>
-            ctx.db
-              .query('event_reports')
-              .withIndex('by_reporter', (q) => q.eq('reporterId', userId)),
-          visit.event_reports,
-        ),
-      ]
     case 'event_participants':
       return [
         rowsSource(

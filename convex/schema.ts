@@ -50,7 +50,6 @@ import {
   eventLateSubmissionsValidator,
   eventLinkValidator,
   eventModeValidator,
-  eventReportReasonValidator,
 } from './lib/validators'
 
 export default defineSchema({
@@ -588,11 +587,13 @@ export default defineSchema({
     submitterCount: v.number(),
     participantCount: v.number(),
     activeParticipantCount: v.number(),
-    reportCount: v.number(),
+    // Legacy: written only by the removed event reports. Nothing reads them;
+    // optional so rows created before the removal still validate.
+    reportCount: v.optional(v.number()),
+    hiddenAt: v.optional(optionalTimestampValidator),
     // Listed events appear in /events and Explore; unlisted ones work by link.
     isListed: v.boolean(),
     listedAt: optionalTimestampValidator,
-    hiddenAt: optionalTimestampValidator,
     deletedAt: optionalTimestampValidator,
     createdAt: v.number(),
     updatedAt: v.number(),
@@ -601,7 +602,12 @@ export default defineSchema({
     .index('by_tag', ['tag'])
     .index('by_created_by', ['createdBy'])
     .index('by_listed_ends', ['isListed', 'endsAt'])
-    .index('by_listed_starts', ['isListed', 'startsAt']),
+    .index('by_listed_starts', ['isListed', 'startsAt'])
+    // Inactive-event purge: nothing submitted, deadline long past.
+    .index('by_submissions_deadline', [
+      'submissionCount',
+      'submissionDeadline',
+    ]),
 
   event_organizers: defineTable({
     eventId: v.id('events'),
@@ -639,15 +645,6 @@ export default defineSchema({
     .index('by_event_submitter', ['eventId', 'submittedBy'])
     .index('by_project', ['projectId'])
     .index('by_submitter', ['submittedBy']),
-
-  event_reports: defineTable({
-    eventId: v.id('events'),
-    reporterId: v.id('users'),
-    reason: eventReportReasonValidator,
-    createdAt: v.number(),
-  })
-    .index('by_event_reporter', ['eventId', 'reporterId'])
-    .index('by_reporter', ['reporterId']),
 
   project_contributors: defineTable({
     projectId: v.id('projects'),

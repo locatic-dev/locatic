@@ -21,8 +21,7 @@ import {
   projectCardPreviewFields,
   projectCardPreviewValidator,
 } from './lib/project_previews'
-import { getProjectTopics } from './lib/topics'
-import { parseTagQuery } from './lib/project_topics'
+import { indexedProjectTopics, parseTagQuery } from './lib/project_topics'
 import {
   filterDiscoverablePosts,
   isPublicPostVisible,
@@ -361,7 +360,8 @@ async function listExploreProjectPage(
           selectedCityCount: selectedCityIds.length,
           selectedCityIdSet: cityIdSet,
           viewerId: viewerId === null ? null : String(viewerId),
-        }) && matchesExploreProjectFilters(project, filters, getProjectTopics),
+        }) &&
+        matchesExploreProjectFilters(project, filters, indexedProjectTopics),
     )
     const dismissedProjectIds = viewerId
       ? await getDismissedExploreProjectIds(
@@ -393,7 +393,7 @@ async function listExploreProjectPage(
 
     return await Promise.all(
       rankExploreProjectsByStack({
-        getTopics: getProjectTopics,
+        getTopics: indexedProjectTopics,
         projects: scopedProjects,
         stackPrefs,
       }).map((project) =>
@@ -451,7 +451,7 @@ async function listViewerCityProjects(
     selectViewerCityProjects({
       isDone,
       projects: ownProjects.filter((project) =>
-        matchesExploreProjectFilters(project, filters, getProjectTopics),
+        matchesExploreProjectFilters(project, filters, indexedProjectTopics),
       ),
       scope,
       selectedCityIdSet: new Set(selectedCityIds.map(String)),
@@ -929,10 +929,12 @@ export const searchProjects = query({
       ) {
         return false
       }
-      if (!matchesExploreProjectFilters(project, filters, getProjectTopics)) {
+      if (
+        !matchesExploreProjectFilters(project, filters, indexedProjectTopics)
+      ) {
         return false
       }
-      const topics = getProjectTopics(project)
+      const topics = indexedProjectTopics(project)
       if (tag && topics.includes(tag)) return true
       if (isTagQuery) return false
 

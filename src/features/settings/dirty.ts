@@ -47,11 +47,16 @@ export function getSettingsAccountStateFromViewer(
   viewer: SettingsAccountViewerSnapshot,
 ): SettingsAccountFormState {
   return {
-    displayName: viewer.displayName,
-    bio: viewer.bio,
+    // Normalized like the form side, so a stored value the form would
+    // rewrite (a padded name, a profile URL kept as a username) is not
+    // reported as an unsaved change.
+    displayName: viewer.displayName.trim(),
+    bio: viewer.bio.trim(),
     buildStatus: viewer.buildStatus,
     cityId: viewer.cityId ? String(viewer.cityId) : null,
-    links: mapPlatforms((platform) => viewer.socialLinks[platform] ?? null),
+    links: mapPlatforms((platform) =>
+      normalizeSocialLinkValue(platform, viewer.socialLinks[platform] ?? ''),
+    ),
   }
 }
 

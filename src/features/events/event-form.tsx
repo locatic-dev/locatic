@@ -18,6 +18,7 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { citiesSearchQueryOptions } from '@/features/cities/queries'
 import { normalizeTag } from '@/features/tags/tag'
+import { useHydrated } from '@/lib/use-hydrated'
 import { CalendarDays, Loader2, X } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 import {
@@ -229,8 +230,13 @@ function DateTimeField({
 }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const twentyFourHour = useTwentyFourHourClock()
+  // Local wall-clock text depends on the browser's time zone (and new-event
+  // defaults on the clock), so the server renders the field empty and the
+  // value appears once hydrated.
+  const hydrated = useHydrated()
+  const shown = hydrated && Number.isFinite(value)
   const meridiem =
-    twentyFourHour && Number.isFinite(value)
+    twentyFourHour && shown
       ? new Date(value).getHours() < 12
         ? 'AM'
         : 'PM'
@@ -254,7 +260,7 @@ function DateTimeField({
             ref={inputRef}
             id={id}
             type="datetime-local"
-            value={Number.isFinite(value) ? toDateTimeLocalValue(value) : ''}
+            value={shown ? toDateTimeLocalValue(value) : ''}
             className={cn(
               'h-9 px-2.5 tabular-nums md:text-label [&::-webkit-calendar-picker-indicator]:hidden',
               meridiem && 'pr-11',
@@ -383,7 +389,7 @@ export function EventForm({
             </span>
             <Input
               id={id('tag')}
-              value={values.tag.replace(/^#+/, '')}
+              value={values.tag}
               maxLength={50}
               required
               disabled={tagLocked}
@@ -392,7 +398,9 @@ export function EventForm({
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
-              onChange={(event) => set('tag', event.target.value)}
+              onChange={(event) =>
+                set('tag', event.target.value.replace(/^#+/, ''))
+              }
             />
           </div>
         </Field>

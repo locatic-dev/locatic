@@ -175,7 +175,7 @@ export const summary = query({
     if (!tag) return null
     const [row, events] = await Promise.all([
       getTopicRow(ctx.db, tag),
-      listEventsForTag(ctx.db, tag),
+      listEventsForTag(ctx.db, tag, Date.now()),
     ])
     if (!row && events.length === 0) return null
     return {

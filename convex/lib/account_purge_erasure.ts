@@ -365,6 +365,14 @@ export function createPurgeVisitors(ctx: MutationCtx, user: Doc<'users'>) {
         })
         await cityStats.apply(ctx.db)
         await removeProjectTopics(ctx.db, row._id)
+        // Event galleries drop the project and recount, whoever submitted it.
+        const submissions = await ctx.db
+          .query('event_submissions')
+          .withIndex('by_project', (q) => q.eq('projectId', row._id))
+          .take(100)
+        for (const submission of submissions) {
+          await deleteSubmission(ctx, submission, Date.now())
+        }
         await ctx.db.delete(row._id)
       } else if (
         row.topContributorsSnapshot.some((item) => item.userId === userId)
@@ -373,16 +381,6 @@ export function createPurgeVisitors(ctx: MutationCtx, user: Doc<'users'>) {
           topContributorsSnapshot: row.topContributorsSnapshot.filter(
             (item) => item.userId !== userId,
           ),
-        })
-      }
-    },
-    event_reports: async (row: Doc<'event_reports'>) => {
-      if (row.reporterId !== userId) return
-      await ctx.db.delete(row._id)
-      const event = await ctx.db.get(row.eventId)
-      if (event) {
-        await ctx.db.patch(event._id, {
-          reportCount: Math.max(0, event.reportCount - 1),
         })
       }
     },

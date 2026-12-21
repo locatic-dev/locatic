@@ -34,18 +34,23 @@ const dayFormat: Intl.DateTimeFormatOptions = {
   timeZone: 'UTC',
 }
 
-/** "Sep 26 – Sep 28, 2026", in UTC so server and browser agree. */
+/**
+ * "Sep 26 – Sep 28, 2026", in UTC so server and browser agree. A range
+ * across new year names both years: "Dec 30, 2026 – Jan 2, 2027".
+ */
 export function formatEventDates(startsAt: number, endsAt: number) {
   const start = new Date(startsAt)
   const end = new Date(endsAt)
   const year = end.getUTCFullYear()
+  const startYear = start.getUTCFullYear()
   const sameDay =
     start.toISOString().slice(0, 10) === end.toISOString().slice(0, 10)
   const startLabel = start.toLocaleDateString('en-US', dayFormat)
   const endLabel = end.toLocaleDateString('en-US', dayFormat)
-  return sameDay
-    ? `${startLabel}, ${year}`
-    : `${startLabel} – ${endLabel}, ${year}`
+  if (sameDay) return `${startLabel}, ${year}`
+  return startYear === year
+    ? `${startLabel} – ${endLabel}, ${year}`
+    : `${startLabel}, ${startYear} – ${endLabel}, ${year}`
 }
 
 /** "Sep 26, 2026, 14:30 UTC": exact times for deadlines and submissions. */
