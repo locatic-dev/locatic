@@ -86,15 +86,15 @@ test('how it works follows the draft tag and late policy', async ({ page }) => {
     'tags',
     'late entries',
     'commits',
-    'finding the event and its builders',
+    'discovery',
   ])
   await expect(rules.getByText('the event tag').first()).toBeVisible()
   await page.getByLabel('tag', { exact: true }).fill('BuildWeekend 26')
   await expect(
     rules.getByRole('link', { name: '#buildweekend-26' }).first(),
   ).toHaveAttribute('href', '/t/buildweekend-26')
-  await expect(rules.getByText(/with a "late" badge/)).toBeVisible()
+  await expect(rules.getByText(/entries get a late badge/)).toBeVisible()
   await page.getByRole('switch', { name: /accept late submissions/ }).click()
-  await expect(rules.getByText(/submissions close and no new/)).toBeVisible()
+  await expect(rules.getByText('after that, submissions close')).toBeVisible()
   await rules.screenshot({ path: test.info().outputPath('how-it-works.png') })
 })

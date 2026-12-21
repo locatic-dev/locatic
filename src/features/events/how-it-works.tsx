@@ -35,72 +35,52 @@ export function EventHowItWorks({
     {
       title: 'taking part',
       items: [
-        'join to show up under builders. submitting a project joins you too.',
-        'submissions open when the event starts. each builder can submit up to 3 of their own projects, and a project must be visible on Locatic.',
-        'visitors only see builders with public profiles in the builders list.',
-        'to leave, withdraw your submissions first. withdrawing takes a project out of the gallery.',
+        'join to appear under builders; submitting joins you too',
+        'submissions open when the event starts',
+        'up to 3 of your own visible projects per builder',
+        'withdraw your submissions before leaving',
       ],
     },
     {
       title: 'tags',
       items: [
-        <>
-          submitting adds {tagText} to the project&apos;s tags. it is on by
-          default and can be switched off in the submit dialog.
-        </>,
-        'the project keeps its other tags, and its owner can add or remove tags any time from the project page.',
-        <>
-          a project holds at most 20 tags. if it is full, {tagText} is skipped
-          and the builder is told to make room.
-        </>,
-        <>
-          withdrawing does not remove {tagText} from the project; remove it on
-          the project page if you want it gone.
-        </>,
+        <>submitting adds {tagText} to the project, on by default</>,
+        'existing tags stay; add or remove more from the project page',
+        <>projects with 20 tags already skip {tagText}, with a notice</>,
+        <>withdrawing keeps {tagText} on the project</>,
       ],
     },
     {
       title: 'late entries',
       items: [
-        <>
-          entries submitted by {deadline} are on time. times on event pages are
-          shown in UTC.
-        </>,
-        lateSubmissions === 'allow'
-          ? `after that, entries are still accepted with a "late" badge in the gallery. late entries get ${normalized ? `#${normalized}` : 'the tag'} the same way.`
-          : 'after that, submissions close and no new entries are accepted.',
-        ...(lateSubmissions === 'allow'
-          ? [
-              'the late badge comes from the submission time, so it never changes later.',
-            ]
-          : []),
+        <>on time until {deadline}</>,
+        lateSubmissions === 'allow' ? (
+          <>after that, entries get a late badge and still get {tagText}</>
+        ) : (
+          'after that, submissions close'
+        ),
       ],
     },
     {
       title: 'commits',
       items: [
-        'when a project is submitted, Locatic records the time and the latest commit on its repository at that moment.',
-        'the gallery shows that commit. it links to a comparison with the newest code, so anyone can see what changed after submitting, including commits pushed after the deadline.',
-        'builders can keep pushing. later commits are not blocked or badged; the recorded commit is the snapshot judges can compare against.',
+        'each submission records the latest commit at submit time',
+        'the gallery links it to a diff against the newest code',
+        'later pushes, even after the deadline, show in that diff',
       ],
     },
     {
-      title: 'finding the event and its builders',
+      title: 'discovery',
       items: [
-        'the event page is shareable by link from the moment it is created.',
-        'it joins the events list and the Explore events block once 3 builders submit or 5 builders with public work join. Explore shows events on now, starting within 14 days, and ended in the last 14 days.',
+        'shareable by link from the start',
+        'listed in events and explore after 3 submitters or 5 active builders',
         <>
-          the {tagText} tag page lists every visible project with the tag,
-          submitted or not (except builders hidden from Explore), links back to
-          this event, and can be filtered by city.
+          the {tagText} page lists every public project with the tag and links
+          here
         </>,
-        <>
-          tagged projects carry {tagText} on their cards in feeds, profiles and
-          city pages, so anyone who sees one can open the tag and then the
-          event.
-        </>,
-        'Explore search and its topic filter match the tag too, and active tags appear among trending tags.',
-        'every gallery card and builder in the list links to the builder’s profile and their other work.',
+        <>project cards in feeds, profiles and city pages show {tagText}</>,
+        'explore search, topic filter and trending tags all include it',
+        'every builder and gallery card links to a profile',
       ],
     },
   ]
