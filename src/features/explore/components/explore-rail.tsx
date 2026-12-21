@@ -109,7 +109,7 @@ function RailSection({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex flex-col gap-3 border-t border-line pt-5 first:border-t-0 first:pt-0"
+      className="flex min-w-0 flex-col gap-3 border-t border-line pt-5 first:border-t-0 first:pt-0"
     >
       <Heading
         id={headingId}
@@ -179,7 +179,7 @@ function RailBuilderRow({
         <Button
           size="sm"
           variant={followed ? 'ghost' : 'primary'}
-          className="pointer-coarse:min-h-11"
+          className="min-w-22 pointer-coarse:min-h-11"
           onClick={onFollow}
           disabled={followPending}
           aria-label={`${followLabel} ${builder.displayName}`}
@@ -241,7 +241,7 @@ export function ExploreRail({
         <div className="flex flex-col gap-1">
           <p className="m-0 text-title text-text wrap-anywhere">{place}</p>
           {cityStats && (
-            <p className="m-0 font-mono text-label text-text-muted">
+            <p className="m-0 font-mono text-label text-text-muted wrap-anywhere">
               {pluralize(cityStats.builderCount, 'builder')} ·{' '}
               {pluralize(cityStats.projectCount, 'project')}
             </p>

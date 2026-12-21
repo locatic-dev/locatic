@@ -44,7 +44,7 @@ export function ProfileNetworkSection({
     <section
       id="profile-network"
       aria-labelledby="profile-network-heading"
-      className="rounded-card border border-line bg-surface/40"
+      className="rounded-card border border-line bg-surface"
     >
       <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
         <div>
@@ -69,7 +69,7 @@ export function ProfileNetworkSection({
                 key={tab}
                 type="button"
                 onClick={() => onChangeTab(tab)}
-                className={`relative h-8 rounded-pill px-3.5 font-mono pointer-coarse:min-h-11 text-label transition-colors ${
+                className={`relative h-8 rounded-pill px-3.5 font-mono text-label pointer-coarse:min-h-11 transition-colors ${
                   isActive ? 'text-text' : 'text-text-muted hover:text-text'
                 }`}
               >

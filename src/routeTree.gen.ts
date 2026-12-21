@@ -26,14 +26,20 @@ import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppSavedRouteImport } from './routes/_app/saved'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as CSlugRouteImport } from './routes/c.$slug'
+import { Route as ESlugRouteImport } from './routes/e.$slug'
+import { Route as EventsIndexRouteImport } from './routes/events.index'
 import { Route as SignInSplatRouteImport } from './routes/sign-in.$'
 import { Route as SignUpSplatRouteImport } from './routes/sign-up.$'
+import { Route as TTagRouteImport } from './routes/t.$tag'
 import { Route as UUsernameRouteImport } from './routes/u.$username'
 import { Route as AppAdminEmailsRouteImport } from './routes/_app/admin/emails'
+import { Route as AppEventsNewRouteImport } from './routes/_app/events.new'
 import { Route as AppAdminEmailsIndexRouteImport } from './routes/_app/admin/emails/index'
 import { Route as AppAdminEmailsCampaignIdRouteImport } from './routes/_app/admin/emails/$campaignId'
 import { Route as AppAdminEmailsLogRouteImport } from './routes/_app/admin/emails/log'
+import { Route as AppEventsSlugEditRouteImport } from './routes/_app/events.$slug.edit'
 import { Route as AppProjectOwnerRepoRouteImport } from './routes/_app/project.$owner.$repo'
+import { Route as ApiCardUUsernameRouteImport } from './routes/api.card.u.$username'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -119,6 +125,16 @@ const CSlugRoute = CSlugRouteImport.update({
   path: '/c/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ESlugRoute = ESlugRouteImport.update({
+  id: '/e/$slug',
+  path: '/e/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EventsIndexRoute = EventsIndexRouteImport.update({
+  id: '/events/',
+  path: '/events/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignInSplatRoute = SignInSplatRouteImport.update({
   id: '/sign-in/$',
   path: '/sign-in/$',
@@ -129,6 +145,11 @@ const SignUpSplatRoute = SignUpSplatRouteImport.update({
   path: '/sign-up/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TTagRoute = TTagRouteImport.update({
+  id: '/t/$tag',
+  path: '/t/$tag',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UUsernameRoute = UUsernameRouteImport.update({
   id: '/u/$username',
   path: '/u/$username',
@@ -137,6 +158,11 @@ const UUsernameRoute = UUsernameRouteImport.update({
 const AppAdminEmailsRoute = AppAdminEmailsRouteImport.update({
   id: '/admin/emails',
   path: '/admin/emails',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppEventsNewRoute = AppEventsNewRouteImport.update({
+  id: '/events/new',
+  path: '/events/new',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAdminEmailsIndexRoute = AppAdminEmailsIndexRouteImport.update({
@@ -155,10 +181,20 @@ const AppAdminEmailsLogRoute = AppAdminEmailsLogRouteImport.update({
   path: '/log',
   getParentRoute: () => AppAdminEmailsRoute,
 } as any)
+const AppEventsSlugEditRoute = AppEventsSlugEditRouteImport.update({
+  id: '/events/$slug/edit',
+  path: '/events/$slug/edit',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppProjectOwnerRepoRoute = AppProjectOwnerRepoRouteImport.update({
   id: '/project/$owner/$repo',
   path: '/project/$owner/$repo',
   getParentRoute: () => AppRoute,
+} as any)
+const ApiCardUUsernameRoute = ApiCardUUsernameRouteImport.update({
+  id: '/api/card/u/$username',
+  path: '/api/card/u/$username',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -178,13 +214,19 @@ export interface FileRoutesByFullPath {
   '/saved': typeof AppSavedRoute
   '/settings': typeof AppSettingsRoute
   '/c/$slug': typeof CSlugRoute
+  '/e/$slug': typeof ESlugRoute
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
+  '/t/$tag': typeof TTagRoute
   '/u/$username': typeof UUsernameRoute
+  '/events/': typeof EventsIndexRoute
   '/admin/emails': typeof AppAdminEmailsRouteWithChildren
+  '/events/new': typeof AppEventsNewRoute
   '/admin/emails/$campaignId': typeof AppAdminEmailsCampaignIdRoute
   '/admin/emails/log': typeof AppAdminEmailsLogRoute
+  '/events/$slug/edit': typeof AppEventsSlugEditRoute
   '/project/$owner/$repo': typeof AppProjectOwnerRepoRoute
+  '/api/card/u/$username': typeof ApiCardUUsernameRoute
   '/admin/emails/': typeof AppAdminEmailsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -204,12 +246,18 @@ export interface FileRoutesByTo {
   '/saved': typeof AppSavedRoute
   '/settings': typeof AppSettingsRoute
   '/c/$slug': typeof CSlugRoute
+  '/e/$slug': typeof ESlugRoute
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
+  '/t/$tag': typeof TTagRoute
   '/u/$username': typeof UUsernameRoute
+  '/events': typeof EventsIndexRoute
+  '/events/new': typeof AppEventsNewRoute
   '/admin/emails/$campaignId': typeof AppAdminEmailsCampaignIdRoute
   '/admin/emails/log': typeof AppAdminEmailsLogRoute
+  '/events/$slug/edit': typeof AppEventsSlugEditRoute
   '/project/$owner/$repo': typeof AppProjectOwnerRepoRoute
+  '/api/card/u/$username': typeof ApiCardUUsernameRoute
   '/admin/emails': typeof AppAdminEmailsIndexRoute
 }
 export interface FileRoutesById {
@@ -231,13 +279,19 @@ export interface FileRoutesById {
   '/_app/saved': typeof AppSavedRoute
   '/_app/settings': typeof AppSettingsRoute
   '/c/$slug': typeof CSlugRoute
+  '/e/$slug': typeof ESlugRoute
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
+  '/t/$tag': typeof TTagRoute
   '/u/$username': typeof UUsernameRoute
+  '/events/': typeof EventsIndexRoute
   '/_app/admin/emails': typeof AppAdminEmailsRouteWithChildren
+  '/_app/events/new': typeof AppEventsNewRoute
   '/_app/admin/emails/$campaignId': typeof AppAdminEmailsCampaignIdRoute
   '/_app/admin/emails/log': typeof AppAdminEmailsLogRoute
+  '/_app/events/$slug/edit': typeof AppEventsSlugEditRoute
   '/_app/project/$owner/$repo': typeof AppProjectOwnerRepoRoute
+  '/api/card/u/$username': typeof ApiCardUUsernameRoute
   '/_app/admin/emails/': typeof AppAdminEmailsIndexRoute
 }
 export interface FileRouteTypes {
@@ -259,13 +313,19 @@ export interface FileRouteTypes {
     | '/saved'
     | '/settings'
     | '/c/$slug'
+    | '/e/$slug'
     | '/sign-in/$'
     | '/sign-up/$'
+    | '/t/$tag'
     | '/u/$username'
+    | '/events/'
     | '/admin/emails'
+    | '/events/new'
     | '/admin/emails/$campaignId'
     | '/admin/emails/log'
+    | '/events/$slug/edit'
     | '/project/$owner/$repo'
+    | '/api/card/u/$username'
     | '/admin/emails/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -285,12 +345,18 @@ export interface FileRouteTypes {
     | '/saved'
     | '/settings'
     | '/c/$slug'
+    | '/e/$slug'
     | '/sign-in/$'
     | '/sign-up/$'
+    | '/t/$tag'
     | '/u/$username'
+    | '/events'
+    | '/events/new'
     | '/admin/emails/$campaignId'
     | '/admin/emails/log'
+    | '/events/$slug/edit'
     | '/project/$owner/$repo'
+    | '/api/card/u/$username'
     | '/admin/emails'
   id:
     | '__root__'
@@ -311,13 +377,19 @@ export interface FileRouteTypes {
     | '/_app/saved'
     | '/_app/settings'
     | '/c/$slug'
+    | '/e/$slug'
     | '/sign-in/$'
     | '/sign-up/$'
+    | '/t/$tag'
     | '/u/$username'
+    | '/events/'
     | '/_app/admin/emails'
+    | '/_app/events/new'
     | '/_app/admin/emails/$campaignId'
     | '/_app/admin/emails/log'
+    | '/_app/events/$slug/edit'
     | '/_app/project/$owner/$repo'
+    | '/api/card/u/$username'
     | '/_app/admin/emails/'
   fileRoutesById: FileRoutesById
 }
@@ -333,9 +405,13 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   UnsubscribeRoute: typeof UnsubscribeRoute
   CSlugRoute: typeof CSlugRoute
+  ESlugRoute: typeof ESlugRoute
   SignInSplatRoute: typeof SignInSplatRoute
   SignUpSplatRoute: typeof SignUpSplatRoute
+  TTagRoute: typeof TTagRoute
   UUsernameRoute: typeof UUsernameRoute
+  EventsIndexRoute: typeof EventsIndexRoute
+  ApiCardUUsernameRoute: typeof ApiCardUUsernameRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -459,6 +535,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/e/$slug': {
+      id: '/e/$slug'
+      path: '/e/$slug'
+      fullPath: '/e/$slug'
+      preLoaderRoute: typeof ESlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/events/': {
+      id: '/events/'
+      path: '/events'
+      fullPath: '/events/'
+      preLoaderRoute: typeof EventsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sign-in/$': {
       id: '/sign-in/$'
       path: '/sign-in/$'
@@ -473,6 +563,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignUpSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/t/$tag': {
+      id: '/t/$tag'
+      path: '/t/$tag'
+      fullPath: '/t/$tag'
+      preLoaderRoute: typeof TTagRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/u/$username': {
       id: '/u/$username'
       path: '/u/$username'
@@ -485,6 +582,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/emails'
       fullPath: '/admin/emails'
       preLoaderRoute: typeof AppAdminEmailsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/events/new': {
+      id: '/_app/events/new'
+      path: '/events/new'
+      fullPath: '/events/new'
+      preLoaderRoute: typeof AppEventsNewRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/admin/emails/': {
@@ -508,12 +612,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminEmailsLogRouteImport
       parentRoute: typeof AppAdminEmailsRoute
     }
+    '/_app/events/$slug/edit': {
+      id: '/_app/events/$slug/edit'
+      path: '/events/$slug/edit'
+      fullPath: '/events/$slug/edit'
+      preLoaderRoute: typeof AppEventsSlugEditRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/project/$owner/$repo': {
       id: '/_app/project/$owner/$repo'
       path: '/project/$owner/$repo'
       fullPath: '/project/$owner/$repo'
       preLoaderRoute: typeof AppProjectOwnerRepoRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/api/card/u/$username': {
+      id: '/api/card/u/$username'
+      path: '/api/card/u/$username'
+      fullPath: '/api/card/u/$username'
+      preLoaderRoute: typeof ApiCardUUsernameRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -542,6 +660,8 @@ interface AppRouteChildren {
   AppSavedRoute: typeof AppSavedRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppAdminEmailsRoute: typeof AppAdminEmailsRouteWithChildren
+  AppEventsNewRoute: typeof AppEventsNewRoute
+  AppEventsSlugEditRoute: typeof AppEventsSlugEditRoute
   AppProjectOwnerRepoRoute: typeof AppProjectOwnerRepoRoute
 }
 
@@ -553,6 +673,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppSavedRoute: AppSavedRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppAdminEmailsRoute: AppAdminEmailsRouteWithChildren,
+  AppEventsNewRoute: AppEventsNewRoute,
+  AppEventsSlugEditRoute: AppEventsSlugEditRoute,
   AppProjectOwnerRepoRoute: AppProjectOwnerRepoRoute,
 }
 
@@ -570,9 +692,13 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   UnsubscribeRoute: UnsubscribeRoute,
   CSlugRoute: CSlugRoute,
+  ESlugRoute: ESlugRoute,
   SignInSplatRoute: SignInSplatRoute,
   SignUpSplatRoute: SignUpSplatRoute,
+  TTagRoute: TTagRoute,
   UUsernameRoute: UUsernameRoute,
+  EventsIndexRoute: EventsIndexRoute,
+  ApiCardUUsernameRoute: ApiCardUUsernameRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

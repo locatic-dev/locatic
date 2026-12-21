@@ -24,6 +24,9 @@ import {
 import type { RepositoryManagerItem } from '@/features/github/repository-manager'
 import { useRepositoryManagerController } from '@/features/github/use-repository-manager-controller'
 
+const rowActionClassName =
+  'pointer-coarse:h-auto pointer-coarse:min-h-11 pointer-coarse:px-4'
+
 const statusCopy: Record<RepositoryManagerItem['status'], string> = {
   on_profile: 'on profile',
   hidden: 'hidden',
@@ -95,12 +98,12 @@ export function RepositoryManagerDialog({
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-4xl grid-rows-[auto_auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0">
-          <DialogHeader className="border-b border-line py-4 pl-5 pr-14">
+          <DialogHeader className="min-w-0 border-b border-line py-3.5 pl-5 pr-14">
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
 
-          <div className="border-b border-line px-5 py-4">
+          <div className="border-b border-line px-5 py-3.5">
             <div className="relative">
               <Search
                 size={14}
@@ -114,7 +117,7 @@ export function RepositoryManagerDialog({
                 aria-label="Search repositories"
               />
             </div>
-            <div className="mt-3 flex flex-wrap items-center gap-3 font-mono text-meta text-text-muted">
+            <div className="mt-2.5 flex flex-wrap items-center gap-3 font-mono text-meta text-text-muted">
               <span>{items.length} repositories</span>
               <span>{selectedRepoFullNames.length} selected to add</span>
               {githubLoading && (
@@ -166,12 +169,12 @@ export function RepositoryManagerDialog({
                   return (
                     <div
                       key={item.fullName}
-                      className="rounded-card border border-line bg-canvas px-3 py-3 transition-colors hover:border-line-strong sm:px-4"
+                      className="min-w-0 rounded-card border border-line bg-canvas px-3 py-3 transition-colors hover:border-line-strong sm:px-4"
                     >
                       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
                         <div className="min-w-0 flex-1">
-                          <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                            <div className="font-sans text-label font-semibold text-text wrap-anywhere">
+                          <div className="mb-1.5 flex min-w-0 flex-wrap items-center gap-2">
+                            <div className="min-w-0 font-sans text-label font-semibold text-text wrap-anywhere">
                               {item.fullName}
                             </div>
                             <span
@@ -200,7 +203,7 @@ export function RepositoryManagerDialog({
                             )}
                           </div>
 
-                          <p className="m-0 line-clamp-2 font-sans text-[12.5px] leading-5 text-text-muted">
+                          <p className="m-0 line-clamp-2 font-sans text-label leading-5 wrap-anywhere text-text-muted">
                             {item.description || 'No description provided.'}
                           </p>
 
@@ -223,6 +226,7 @@ export function RepositoryManagerDialog({
                             <Button
                               variant={selected ? 'primary' : 'secondary'}
                               size="sm"
+                              className={rowActionClassName}
                               onClick={() => toggleSelection(item.fullName)}
                               aria-pressed={selected}
                             >
@@ -238,6 +242,7 @@ export function RepositoryManagerDialog({
                                   item.isPinned ? 'primary' : 'secondary'
                                 }
                                 size="sm"
+                                className={rowActionClassName}
                                 onClick={() => void handleTogglePin(item)}
                                 disabled={busy}
                                 aria-label={
@@ -253,6 +258,7 @@ export function RepositoryManagerDialog({
                               <Button
                                 variant="ghost"
                                 size="sm"
+                                className={rowActionClassName}
                                 onClick={() =>
                                   void handleToggleVisibility(item, false)
                                 }
@@ -268,6 +274,7 @@ export function RepositoryManagerDialog({
                             <Button
                               variant="primary"
                               size="sm"
+                              className={rowActionClassName}
                               onClick={() =>
                                 void handleToggleVisibility(item, true)
                               }
@@ -286,7 +293,7 @@ export function RepositoryManagerDialog({
             )}
           </div>
 
-          <div className="border-t border-line bg-surface px-5 py-4">
+          <div className="border-t border-line bg-surface px-5 py-3.5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="font-sans text-body leading-6 text-text-muted">
                 Select one or more available repos to add them without leaving
@@ -296,7 +303,7 @@ export function RepositoryManagerDialog({
                 {selectedRepoFullNames.length > 0 && (
                   <Button
                     variant="primary"
-                    size="meta"
+                    size="touch"
                     onClick={() => void handleImportSelected()}
                     disabled={submittingImport}
                   >
@@ -312,7 +319,7 @@ export function RepositoryManagerDialog({
                 )}
                 <Button
                   variant="ghost"
-                  size="meta"
+                  size="touch"
                   onClick={() => setOpen(false)}
                 >
                   <X size={13} />

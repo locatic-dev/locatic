@@ -70,7 +70,12 @@ function LandingPage() {
     <div className="min-h-dvh overflow-x-clip bg-canvas text-text">
       <PublicHeader
         navStart={
-          <Button asChild variant="ghost" size="touch">
+          <Button
+            asChild
+            variant="ghost"
+            size="touch"
+            className="max-sm:hidden"
+          >
             <Link to="/about">about</Link>
           </Button>
         }
@@ -91,7 +96,7 @@ function LandingPage() {
       <main id="main-content" tabIndex={-1}>
         {/* Two columns from lg: the copy beside the globe. Below lg the globe
             sits under the calls to action. */}
-        <div className="mx-auto grid max-w-(--lx-public-max) items-center gap-x-10 px-(--lx-gutter) pt-16 md:pt-24 lg:grid-cols-2 lg:pt-12">
+        <div className="mx-auto grid max-w-(--lx-public-max) items-center gap-x-10 px-(--lx-gutter) pt-10 md:pt-16 lg:grid-cols-2 lg:pt-10">
           <HeroCopy />
           <section
             aria-label="recent activity on the map"

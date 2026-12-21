@@ -1,4 +1,4 @@
-import { HOUR, MINUTE, RateLimiter } from '@convex-dev/rate-limiter'
+import { DAY, HOUR, MINUTE, RateLimiter } from '@convex-dev/rate-limiter'
 import { ConvexError } from 'convex/values'
 
 import { components } from '../_generated/api'
@@ -96,6 +96,17 @@ const rateLimiter = new RateLimiter(components.rateLimiter, {
     period: MINUTE,
     capacity: 20,
   },
+  eventCreate: {
+    kind: 'fixed window',
+    rate: 3,
+    period: 7 * DAY,
+  },
+  eventWrite: {
+    kind: 'token bucket',
+    rate: 40,
+    period: HOUR,
+    capacity: 15,
+  },
 })
 
 type RateLimitCtx = Pick<MutationCtx | ActionCtx, 'runQuery' | 'runMutation'>
@@ -103,6 +114,8 @@ type RateLimitCtx = Pick<MutationCtx | ActionCtx, 'runQuery' | 'runMutation'>
 type RateLimitName =
   | 'commentCreate'
   | 'contentReport'
+  | 'eventCreate'
+  | 'eventWrite'
   | 'conversationMessage'
   | 'followWrite'
   | 'githubContributionSync'

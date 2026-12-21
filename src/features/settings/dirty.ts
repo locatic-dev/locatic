@@ -1,5 +1,13 @@
 import type { BuildStatus } from '@/components/ui/status-pill'
-import { normalizeSocialLinkValue } from '@/lib/social-links'
+import {
+  SOCIAL_LINK_PLATFORMS,
+  normalizeSocialLinkValue,
+  socialPlatformLabel,
+  type SocialLinkPlatform,
+  type SocialLinkValues,
+} from '@/lib/social-links'
+
+export type SettingsSocialLinks = Record<SocialLinkPlatform, string | null>
 
 /** The editable account-form fields, normalized for a stable dirty comparison. */
 export type SettingsAccountFormState = {
@@ -7,10 +15,7 @@ export type SettingsAccountFormState = {
   bio: string
   buildStatus: BuildStatus
   cityId: string | null
-  twitter: string | null
-  linkedin: string | null
-  bluesky: string | null
-  website: string | null
+  links: SettingsSocialLinks
 }
 
 type SettingsAccountViewerSnapshot = {
@@ -18,12 +23,7 @@ type SettingsAccountViewerSnapshot = {
   bio: string
   buildStatus: BuildStatus
   cityId: string | null
-  socialLinks: {
-    x?: string | null
-    linkedin?: string | null
-    bluesky?: string | null
-    website?: string | null
-  }
+  socialLinks: SocialLinkValues
 }
 
 export type SettingsAccountFormInput = {
@@ -31,24 +31,28 @@ export type SettingsAccountFormInput = {
   bio: string
   buildStatus: BuildStatus
   cityId: string | null
-  twitter: string
-  linkedin: string
-  bluesky: string
-  website: string
+  links: Partial<Record<SocialLinkPlatform, string>>
+}
+
+function mapPlatforms<T>(
+  build: (platform: SocialLinkPlatform) => T,
+): Record<SocialLinkPlatform, T> {
+  return Object.fromEntries(
+    SOCIAL_LINK_PLATFORMS.map((platform) => [platform, build(platform)]),
+  ) as Record<SocialLinkPlatform, T>
 }
 
 export function getSettingsAccountStateFromViewer(
   viewer: SettingsAccountViewerSnapshot,
 ): SettingsAccountFormState {
   return {
-    displayName: viewer.displayName,
-    bio: viewer.bio,
+    displayName: viewer.displayName.trim(),
+    bio: viewer.bio.trim(),
     buildStatus: viewer.buildStatus,
     cityId: viewer.cityId ? String(viewer.cityId) : null,
-    twitter: viewer.socialLinks.x ?? null,
-    linkedin: viewer.socialLinks.linkedin ?? null,
-    bluesky: viewer.socialLinks.bluesky ?? null,
-    website: viewer.socialLinks.website ?? null,
+    links: mapPlatforms((platform) =>
+      normalizeSocialLinkValue(platform, viewer.socialLinks[platform] ?? ''),
+    ),
   }
 }
 
@@ -60,10 +64,9 @@ export function getSettingsAccountStateFromForm(
     bio: form.bio.trim(),
     buildStatus: form.buildStatus,
     cityId: form.cityId ? String(form.cityId) : null,
-    twitter: normalizeSocialLinkValue('x', form.twitter),
-    linkedin: normalizeSocialLinkValue('linkedin', form.linkedin),
-    bluesky: normalizeSocialLinkValue('bluesky', form.bluesky),
-    website: normalizeSocialLinkValue('website', form.website),
+    links: mapPlatforms((platform) =>
+      normalizeSocialLinkValue(platform, form.links[platform] ?? ''),
+    ),
   }
 }
 
@@ -81,25 +84,32 @@ export function getSettingsDirty(
     initial.bio !== current.bio ||
     initial.buildStatus !== current.buildStatus ||
     initial.cityId !== current.cityId ||
-    initial.twitter !== current.twitter ||
-    initial.linkedin !== current.linkedin ||
-    initial.bluesky !== current.bluesky ||
-    initial.website !== current.website
+    SOCIAL_LINK_PLATFORMS.some(
+      (platform) => initial.links[platform] !== current.links[platform],
+    )
   )
 }
 
-export function getSettingsUrlErrors(
-  form: Pick<SettingsAccountFormInput, 'website' | 'linkedin'>,
-) {
-  return {
-    website:
-      form.website.trim() && !normalizeSocialLinkValue('website', form.website)
+export function getSettingsLinkErrors(
+  links: Partial<Record<SocialLinkPlatform, string>>,
+): Partial<Record<SocialLinkPlatform, string>> {
+  const errors: Partial<Record<SocialLinkPlatform, string>> = {}
+  for (const platform of SOCIAL_LINK_PLATFORMS) {
+    const raw = links[platform]?.trim()
+    if (!raw || normalizeSocialLinkValue(platform, raw)) continue
+    errors[platform] =
+      platform === 'website'
         ? 'Enter a valid website URL, such as https://example.com.'
-        : null,
-    linkedin:
-      form.linkedin.trim() &&
-      !normalizeSocialLinkValue('linkedin', form.linkedin)
-        ? 'Enter a valid LinkedIn URL.'
-        : null,
+        : platform === 'linkedin'
+          ? 'Enter a valid LinkedIn URL.'
+          : `Enter a valid ${socialPlatformLabel(platform)} username or profile URL.`
   }
+  return errors
+}
+
+export function toStoredSocialLinks(
+  githubUsername: string,
+  links: SettingsSocialLinks,
+) {
+  return { github: githubUsername, ...links }
 }

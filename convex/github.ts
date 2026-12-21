@@ -5,6 +5,7 @@ import {
   internalQuery,
   type MutationCtx,
 } from './_generated/server'
+import { syncProjectTopics } from './lib/project_topics'
 import type { Id } from './_generated/dataModel'
 import { isAccountDeleted } from './lib/account_deletion'
 import { normalizeProjectRouteKey } from './lib/project_route'
@@ -229,6 +230,8 @@ export const patchProjectMetadata = internalMutation({
       },
       updatedAt: Date.now(),
     })
+    const syncedProject = await ctx.db.get(project._id)
+    if (syncedProject) await syncProjectTopics(ctx.db, syncedProject)
     const projectActivityAt = await recomputeProjectPublicActivity(
       ctx.db,
       project._id,

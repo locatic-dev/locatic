@@ -12,6 +12,7 @@ import {
   type ProjectDetailPayload,
 } from '@/features/contracts'
 import { ProjectView } from '@/features/projects/project-view'
+import { projectEventsQueryOptions } from '@/features/events/queries'
 import { ProjectNotFound } from '@/features/projects/project-not-found'
 import {
   ProjectRoutePending,
@@ -108,6 +109,9 @@ export const Route = createFileRoute('/_app/project/$owner/$repo')({
       ),
       context.queryClient.prefetchQuery(
         moreFromOwnerCityQueryOptions(detail.project._id),
+      ),
+      context.queryClient.prefetchQuery(
+        projectEventsQueryOptions(detail.project._id),
       ),
     ])
 

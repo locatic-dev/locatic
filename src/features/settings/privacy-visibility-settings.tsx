@@ -63,10 +63,12 @@ export function PrivacyVisibilitySettings({
           {/* The whole text block toggles the switch: a 44px+ touch target. */}
           <label
             htmlFor={`privacy-visibility-${key}`}
-            className="flex min-h-11 flex-1 cursor-pointer flex-col justify-center"
+            className="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col justify-center"
           >
             <span className="mb-0.5 text-label text-text">{label}</span>
-            <span className="font-sans text-xs text-text-muted">{desc}</span>
+            <span className="font-sans text-xs wrap-anywhere text-text-muted">
+              {desc}
+            </span>
           </label>
           <Switch
             id={`privacy-visibility-${key}`}

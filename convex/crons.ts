@@ -17,6 +17,12 @@ crons.interval(
   {},
 )
 crons.interval(
+  'refresh trending tags hourly',
+  { hours: 1 },
+  internal.tags.refreshTrending,
+  {},
+)
+crons.interval(
   'refresh active project metadata hourly',
   { hours: 1 },
   internal.github_actions.refreshActiveProjectMetadata,
@@ -32,6 +38,12 @@ crons.interval(
   'cleanup feed and notification history daily',
   { hours: 24 },
   internal.cleanup.runDailyCleanup,
+  {},
+)
+crons.interval(
+  'delete events nobody submitted to daily',
+  { hours: 24 },
+  internal.events.purgeInactive,
   {},
 )
 crons.interval(

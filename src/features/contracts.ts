@@ -97,6 +97,7 @@ export type ProjectCardPreview = {
   authorAvatarUrl: string | null
   cityLabel: string | null
   cityVisibilityState: 'exact_city' | 'region_only' | 'hidden' | 'unset'
+  event?: { slug: string; name: string } | null
 } & Partial<ProjectCardSignals>
 
 /**

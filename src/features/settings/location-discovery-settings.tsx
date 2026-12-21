@@ -96,14 +96,14 @@ export function CityVisibilitySettings({
             {/* The whole text block selects the option: a 44px+ target. */}
             <label
               htmlFor={inputId}
-              className="flex min-h-11 flex-1 cursor-pointer flex-col justify-center"
+              className="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col justify-center"
             >
               <span className="mb-0.5 text-label text-text">
                 {option.label}
               </span>
               <span
                 id={descriptionId}
-                className="font-sans text-xs text-text-muted"
+                className="font-sans text-xs wrap-anywhere text-text-muted"
               >
                 {getCityVisibilityDescription(option.value, {
                   cityName,
@@ -156,7 +156,7 @@ export function AppearInExploreSetting({
       {/* The whole text block toggles the switch: a 44px+ touch target. */}
       <label
         htmlFor="privacy-appear-in-explore"
-        className="flex min-h-11 flex-1 cursor-pointer flex-col justify-center"
+        className="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col justify-center"
       >
         <span className="mb-0.5 text-label text-text">
           {APPEAR_IN_EXPLORE_LABEL}

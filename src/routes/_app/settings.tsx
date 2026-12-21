@@ -5,6 +5,7 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
+import * as m from 'motion/react-m'
 import type { Doc, Id } from '../../../convex/_generated/dataModel'
 import { privateProfileOverviewQueryOptions } from '@/features/profile/queries'
 import { viewerExplorePrefsQueryOptions } from '@/features/viewer/queries'
@@ -56,15 +57,22 @@ import {
   getSettingsAccountStateFromForm,
   getSettingsAccountStateFromViewer,
   getSettingsDirty,
-  getSettingsUrlErrors,
+  getSettingsLinkErrors,
+  toStoredSocialLinks,
   type SettingsAccountFormState,
+  type SettingsSocialLinks,
 } from '@/features/settings/dirty'
+import {
+  SocialLinkFields,
+  type SocialLinkInputs,
+} from '@/features/settings/social-link-fields'
 import { useUnsavedChangesGuard } from '@/features/settings/use-unsaved-changes-guard'
 import { EmailPreferencesSection } from '@/features/settings/email-preferences-section'
 import { myEmailStatusQueryOptions } from '@/features/settings/queries'
 import { viewerQueryOptions } from '@/features/viewer/queries'
 import { shouldPrefetchPrivateConvexQueries } from '@/lib/auth-routing'
 import { seo } from '@/lib/seo'
+import { indicatorSpring } from '@/lib/motion'
 
 export const Route = createFileRoute('/_app/settings')({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -115,6 +123,12 @@ type SettingsTab = (typeof TABS)[number]['id']
 const fieldClassName = 'bg-surface text-text'
 const labelClassName = 'mb-1.5 block font-mono text-label text-text-muted'
 const sectionTitleClassName = 'mb-4 text-eyebrow text-text-muted'
+function toLinkInputs(links: SettingsSocialLinks): SocialLinkInputs {
+  return Object.fromEntries(
+    Object.entries(links).map(([platform, value]) => [platform, value ?? '']),
+  )
+}
+
 const settingsRowClassName =
   'flex items-center justify-between gap-4 border-b border-line py-3.5'
 
@@ -158,10 +172,9 @@ function SettingsPage() {
   const [selectedCityName, setSelectedCityName] = useState<string | null>(
     profile.viewer.cityName,
   )
-  const [twitter, setTwitter] = useState(viewerAccountState.twitter ?? '')
-  const [linkedin, setLinkedin] = useState(viewerAccountState.linkedin ?? '')
-  const [bluesky, setBluesky] = useState(viewerAccountState.bluesky ?? '')
-  const [website, setWebsite] = useState(viewerAccountState.website ?? '')
+  const [links, setLinks] = useState<SocialLinkInputs>(() =>
+    toLinkInputs(viewerAccountState.links),
+  )
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [persistedAccountState, setPersistedAccountState] =
@@ -181,13 +194,10 @@ function SettingsPage() {
     bio,
     buildStatus,
     cityId: selectedCityId ? String(selectedCityId) : null,
-    twitter,
-    linkedin,
-    bluesky,
-    website,
+    links,
   })
-  const urlErrors = getSettingsUrlErrors({ website, linkedin })
-  const hasInvalidUrls = Boolean(urlErrors.website || urlErrors.linkedin)
+  const linkErrors = getSettingsLinkErrors(links)
+  const hasInvalidUrls = Object.keys(linkErrors).length > 0
   const isAccountDirty =
     hasInvalidUrls || getSettingsDirty(persistedAccountState, accountCurrent)
 
@@ -200,10 +210,7 @@ function SettingsPage() {
     setBuildStatus(nextState.buildStatus)
     setSelectedCityId((nextState.cityId as Id<'cities'> | null) ?? null)
     setSelectedCityName(nextCityName)
-    setTwitter(nextState.twitter ?? '')
-    setLinkedin(nextState.linkedin ?? '')
-    setBluesky(nextState.bluesky ?? '')
-    setWebsite(nextState.website ?? '')
+    setLinks(toLinkInputs(nextState.links))
   }
 
   useEffect(() => {
@@ -270,10 +277,7 @@ function SettingsPage() {
         bio,
         buildStatus,
         cityId: selectedCityId ? String(selectedCityId) : null,
-        twitter,
-        linkedin,
-        bluesky,
-        website,
+        links,
       })
 
       await updateProfile({
@@ -281,13 +285,10 @@ function SettingsPage() {
         bio: submittedAccountState.bio,
         cityId: selectedCityId,
         buildStatus: submittedAccountState.buildStatus,
-        socialLinks: {
-          github: profile.viewer.githubUsername,
-          x: submittedAccountState.twitter,
-          linkedin: submittedAccountState.linkedin,
-          bluesky: submittedAccountState.bluesky,
-          website: submittedAccountState.website,
-        },
+        socialLinks: toStoredSocialLinks(
+          profile.viewer.githubUsername,
+          submittedAccountState.links,
+        ),
       })
       setPersistedAccountState(submittedAccountState)
       resetAccountForm(submittedAccountState, selectedCityName)
@@ -311,7 +312,7 @@ function SettingsPage() {
 
   return (
     <div className="lx-page-shell">
-      <div className="shrink-0 border-b border-line px-(--lx-gutter) pt-5">
+      <div className="shrink-0 border-b border-line px-(--lx-gutter) pt-6">
         <h1 className="mb-4 text-headline text-text">settings</h1>
         {/* One scrollable row on phones; the current tab is kept in view.
             Pulled left by the tab padding so the first label lines up with
@@ -325,15 +326,23 @@ function SettingsPage() {
             <button
               key={tabItem.id}
               onClick={() => handleSettingsTabChange(tabItem.id)}
-              className={`-mb-px inline-flex min-h-11 shrink-0 items-end whitespace-nowrap border-b-2 px-2 pb-2.5 text-label transition-colors ${
+              className={`relative inline-flex min-h-11 shrink-0 items-end whitespace-nowrap px-2 pb-3 text-label transition-colors ${
                 tab === tabItem.id
-                  ? 'border-text font-semibold text-text'
-                  : 'border-transparent text-text-muted hover:text-text'
+                  ? 'font-semibold text-text'
+                  : 'text-text-muted hover:text-text'
               }`}
               type="button"
               aria-current={tab === tabItem.id ? 'true' : undefined}
             >
               {tabItem.label}
+              {tab === tabItem.id && (
+                <m.div
+                  layoutId="settings-tab-indicator"
+                  transition={indicatorSpring}
+                  className="absolute inset-x-2 bottom-0 h-0.5 rounded-pill bg-brand"
+                  aria-hidden
+                />
+              )}
             </button>
           ))}
         </nav>
@@ -343,10 +352,10 @@ function SettingsPage() {
         <div className="lx-page-scroll flex-1">
           <div className="lx-page-width-form-left">
             {tab === 'account' && (
-              <div className="flex flex-col gap-7">
+              <div className="flex flex-col gap-8">
                 <div>
                   <div className={sectionTitleClassName}>profile</div>
-                  <div className="flex flex-col gap-4">
+                  <div className="flex flex-col gap-5">
                     <div>
                       <label
                         htmlFor="settings-display-name"
@@ -414,10 +423,10 @@ function SettingsPage() {
                               />
                               <label
                                 htmlFor={inputId}
-                                className={`block cursor-pointer rounded border px-3.5 py-3 text-left transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus ${
+                                className={`block cursor-pointer rounded-control border px-3.5 py-3 text-left transition-colors pointer-coarse:min-h-11 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus ${
                                   selected
-                                    ? 'border-brand bg-brand-quiet'
-                                    : 'border-line bg-surface'
+                                    ? 'border-brand bg-selected'
+                                    : 'border-line bg-surface hover:bg-surface-alt'
                                 }`}
                               >
                                 <StatusPill status={statusId} size="md" />
@@ -460,103 +469,16 @@ function SettingsPage() {
                 </div>
 
                 <div>
-                  <div className={sectionTitleClassName}>social links</div>
-                  <div className="flex flex-col gap-4">
-                    <div>
-                      <label
-                        htmlFor="settings-twitter"
-                        className={labelClassName}
-                      >
-                        x
-                      </label>
-                      <Input
-                        id="settings-twitter"
-                        maxLength={CONTENT_LIMITS.socialLink}
-                        value={twitter}
-                        onChange={(event) => setTwitter(event.target.value)}
-                        className={fieldClassName}
-                        placeholder="@username"
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor="settings-linkedin"
-                        className={labelClassName}
-                      >
-                        linkedin
-                      </label>
-                      <Input
-                        id="settings-linkedin"
-                        aria-invalid={Boolean(urlErrors.linkedin)}
-                        aria-describedby={
-                          urlErrors.linkedin
-                            ? 'settings-linkedin-error'
-                            : undefined
-                        }
-                        maxLength={CONTENT_LIMITS.socialLink}
-                        value={linkedin}
-                        onChange={(event) => setLinkedin(event.target.value)}
-                        className={fieldClassName}
-                        placeholder="linkedin.com/in/username"
-                      />
-                      {urlErrors.linkedin && (
-                        <p
-                          id="settings-linkedin-error"
-                          role="alert"
-                          className="mt-2 mb-0 text-label text-danger"
-                        >
-                          {urlErrors.linkedin}
-                        </p>
-                      )}
-                    </div>
-                    <div>
-                      <label
-                        htmlFor="settings-bluesky"
-                        className={labelClassName}
-                      >
-                        bluesky
-                      </label>
-                      <Input
-                        id="settings-bluesky"
-                        maxLength={CONTENT_LIMITS.socialLink}
-                        value={bluesky}
-                        onChange={(event) => setBluesky(event.target.value)}
-                        className={fieldClassName}
-                        placeholder="@username.bsky.social"
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor="settings-website"
-                        className={labelClassName}
-                      >
-                        website
-                      </label>
-                      <Input
-                        id="settings-website"
-                        aria-invalid={Boolean(urlErrors.website)}
-                        aria-describedby={
-                          urlErrors.website
-                            ? 'settings-website-error'
-                            : undefined
-                        }
-                        maxLength={CONTENT_LIMITS.socialLink}
-                        value={website}
-                        onChange={(event) => setWebsite(event.target.value)}
-                        className={fieldClassName}
-                        placeholder="https://yoursite.dev"
-                      />
-                      {urlErrors.website && (
-                        <p
-                          id="settings-website-error"
-                          role="alert"
-                          className="mt-2 mb-0 text-label text-danger"
-                        >
-                          {urlErrors.website}
-                        </p>
-                      )}
-                    </div>
-                  </div>
+                  <div className={sectionTitleClassName}>links</div>
+                  <SocialLinkFields
+                    values={links}
+                    errors={linkErrors}
+                    onChange={(platform, value) =>
+                      setLinks((current) => ({ ...current, [platform]: value }))
+                    }
+                    fieldClassName={fieldClassName}
+                    labelClassName={labelClassName}
+                  />
                 </div>
 
                 <div>

@@ -720,6 +720,7 @@ const PUBLIC_PROJECT_KEYS = [
   'cityVisibilityState',
   'commentsCount',
   'description',
+  'event',
   'fullName',
   'githubStars',
   'languages',

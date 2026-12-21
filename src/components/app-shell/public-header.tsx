@@ -47,14 +47,14 @@ export function PublicHeader({
   const onLanding = location.pathname === '/'
 
   return (
-    <header className="lx-hero-up relative z-2 flex min-h-16 flex-wrap items-center justify-between gap-4 border-b border-line px-(--lx-gutter) py-4 [--hero-step:0]">
+    <header className="lx-hero-up relative z-2 flex min-h-14 flex-wrap items-center justify-between gap-3 border-b sm:gap-4 border-line px-(--lx-gutter) py-3 sm:min-h-16 sm:py-4 [--hero-step:0]">
       <Link to="/" className="flex items-center gap-2.5 text-text no-underline">
         <Logo size={32} />
-        <span className="text-title font-bold">locatic</span>
+        <span className="text-title font-semibold">locatic</span>
       </Link>
       <nav
         aria-label="Site"
-        className="flex flex-wrap items-center gap-2 font-mono text-label text-text-muted"
+        className="flex flex-wrap items-center gap-1 font-mono text-label text-text-muted sm:gap-2"
       >
         {navStart}
         {isAuthenticated ? (
@@ -71,7 +71,7 @@ export function PublicHeader({
                 asChild
                 variant="ghost"
                 size="touch"
-                className={onLanding ? 'max-sm:hidden' : undefined}
+                className={onLanding ? 'max-sm:hidden' : 'max-sm:px-2.5'}
               >
                 <Link to="/explore" search={getFreshExploreSearch()}>
                   explore

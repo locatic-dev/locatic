@@ -5,7 +5,7 @@ import type { ProfileShippingLogEntry } from '@/features/profile/types'
 import { formatDate } from '@/lib/time'
 
 const projectLinkClassName =
-  'rounded-sm font-mono text-label text-text-muted underline-offset-2 transition-colors hover:text-text hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand'
+  'rounded-control font-mono text-label text-text-muted underline-offset-2 transition-colors hover:text-text hover:underline'
 
 /**
  * Dated releases and posts across the builder's public projects, newest
@@ -33,11 +33,11 @@ export function ProfileShippingLog({
         {ordered.map((entry) => (
           <li
             key={`${entry.kind}:${entry.id}`}
-            className="flex min-w-0 flex-col gap-1 py-3 sm:flex-row sm:gap-4"
+            className="flex min-w-0 flex-col gap-1 py-3.5"
           >
             <time
               dateTime={new Date(entry.at).toISOString()}
-              className="shrink-0 font-mono text-meta text-text-muted tabular-nums sm:w-28 sm:pt-0.5"
+              className="shrink-0 font-mono text-meta text-text-muted tabular-nums"
             >
               {formatDate(entry.at)}
             </time>

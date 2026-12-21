@@ -12,8 +12,7 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query'
 import { usePaginatedQuery } from 'convex/react'
-import * as m from 'motion/react-m'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { api } from '../../../convex/_generated/api'
 import type { Id } from '../../../convex/_generated/dataModel'
 import { viewerLikedProjectIdsQueryOptions } from '@/features/viewer/queries'
@@ -59,7 +58,6 @@ import {
   getHomeFeedHandoffState,
   getHomeFeedState,
 } from '@/features/home/render-state'
-import { fadeUp, listStagger } from '@/lib/motion'
 import { seo } from '@/lib/seo'
 
 export const Route = createFileRoute('/_app/home')({
@@ -177,15 +175,6 @@ function HomePage() {
     nearbyBuilders.length > 0 ? (
       <HomeNearbyBuilders builders={nearbyBuilders} />
     ) : undefined
-  // First page entrance animation only: capture the item ids present the
-  // first time the feed has content, then never animate items outside that
-  // set — covers pagination appends and live Convex refetches.
-  const initialItemIdsRef = useRef<Set<string> | null>(null)
-  if (initialItemIdsRef.current === null && items.length > 0) {
-    initialItemIdsRef.current = new Set(items.map((item) => String(item._id)))
-  }
-  const initialItemIds = initialItemIdsRef.current ?? new Set<string>()
-
   const likedProjectIdsQueryKey = viewerLikedProjectIdsQueryOptions().queryKey
   const likeMutation = useMutation({
     mutationFn: async ({
@@ -281,45 +270,32 @@ function HomePage() {
               />
             ) : (
               <>
-                <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+                <div className="mb-3 flex min-w-0 flex-wrap items-start justify-between gap-3">
                   <span className="font-mono text-label lowercase text-text-muted">
                     {'// activity from people you follow'}
                   </span>
                 </div>
 
-                <m.div
-                  className={cardSheetClass}
-                  variants={listStagger}
-                  initial="hidden"
-                  animate="visible"
-                >
+                <div className={cardSheetClass}>
                   {items.map((item) => {
                     const itemId = String(item._id)
-                    const card = (
-                      <HomeFeedCard
-                        item={item}
-                        likedProjectIds={likedProjectIds}
-                        pendingLikes={pendingLikes}
-                        onLikeProject={(projectId, projectKey) =>
-                          void handleLike(projectId, projectKey)
-                        }
-                        className="rounded-none border-0"
-                      />
-                    )
-
-                    // Only the first page's items get the entrance animation —
-                    // pagination appends and live refetches render plain.
-                    return initialItemIds.has(itemId) ? (
-                      <m.div key={itemId} variants={fadeUp}>
-                        {card}
-                      </m.div>
-                    ) : (
-                      <div key={itemId}>{card}</div>
+                    return (
+                      <div key={itemId}>
+                        <HomeFeedCard
+                          item={item}
+                          likedProjectIds={likedProjectIds}
+                          pendingLikes={pendingLikes}
+                          onLikeProject={(projectId, projectKey) =>
+                            void handleLike(projectId, projectKey)
+                          }
+                          className="rounded-none border-0"
+                        />
+                      </div>
                     )
                   })}
-                </m.div>
+                </div>
                 {homeFeed.status === 'CanLoadMore' && (
-                  <div className="mt-4 flex justify-center">
+                  <div className="mt-4 flex min-h-11 items-center justify-center">
                     <Button
                       type="button"
                       size="touch"
@@ -330,7 +306,10 @@ function HomePage() {
                   </div>
                 )}
                 {homeFeed.status === 'LoadingMore' && (
-                  <div className="py-2 text-center font-mono text-label text-text-muted">
+                  <div
+                    role="status"
+                    className="mt-4 flex min-h-11 items-center justify-center font-mono text-label text-text-muted"
+                  >
                     loading older activity…
                   </div>
                 )}

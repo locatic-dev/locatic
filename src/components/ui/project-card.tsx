@@ -1,9 +1,17 @@
 import { Link, useRouter } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { Bookmark, Star, MessageSquare, X, GitFork } from '@/lib/icons'
+import {
+  Bookmark,
+  CalendarDays,
+  Star,
+  MessageSquare,
+  X,
+  GitFork,
+} from '@/lib/icons'
 import { formatDate, relativeTime } from '@/lib/time'
 import { LxAvatar } from './lx-avatar'
 import { LangDot } from './lang-dot'
+import { TagLink } from './tag-link'
 import { CityPill } from './city-pill'
 import { StatusPill, isCollaborationStatus } from './status-pill'
 import { Button } from './button'
@@ -48,6 +56,7 @@ export interface ProjectCardData {
   commentsCount: number
   postsCount?: number
   topics?: string[]
+  event?: { slug: string; name: string } | null
   forksCount?: number
   authorName: string
   authorHandle: string
@@ -361,6 +370,7 @@ export function ProjectCard({
   const commentActionClassName = cn(
     aboveCover,
     'inline-flex h-7 items-center justify-center gap-1.5 rounded-control px-2 font-mono text-label text-text-muted no-underline transition-colors hover:bg-state-hover hover:text-text pointer-coarse:min-h-11 pointer-coarse:min-w-11',
+    'first:-ml-2',
   )
   const commentAction = onComment ? (
     <button
@@ -393,12 +403,15 @@ export function ProjectCard({
       {project.owner}/{project.repo}
     </>
   )
-  const topics = project.topics?.slice(0, 3) ?? []
+  const allTopics = project.topics ?? []
+  const topics = allTopics.slice(0, 3)
+  const hiddenTopicCount = allTopics.length - topics.length
   const hasMeta =
     Boolean(primaryLanguage) ||
     project.githubStars > 0 ||
     (project.forksCount ?? 0) > 0 ||
     topics.length > 0 ||
+    Boolean(project.event) ||
     (project.postsCount ?? 0) > 0
 
   return (
@@ -521,11 +534,39 @@ export function ProjectCard({
               {project.forksCount.toLocaleString()}
             </span>
           )}
+          {project.event && (
+            <Link
+              to="/e/$slug"
+              params={{ slug: project.event.slug }}
+              className={cn(
+                aboveCover,
+                'inline-flex max-w-full min-w-0 items-center gap-1 rounded-control text-text-muted hover:text-text',
+              )}
+            >
+              <CalendarDays size={11} strokeWidth={1.4} aria-hidden="true" />
+              <span className="sr-only">submitted to </span>
+              <span className="max-w-48 truncate">{project.event.name}</span>
+            </Link>
+          )}
           {topics.map((topic) => (
-            <span key={topic} className="text-meta">
-              #{topic}
-            </span>
+            <TagLink
+              key={topic}
+              tag={topic}
+              className={cn(aboveCover, 'text-text-muted')}
+            />
           ))}
+          {hiddenTopicCount > 0 && (
+            <span
+              className="text-meta"
+              title={allTopics
+                .slice(3)
+                .map((topic) => `#${topic}`)
+                .join(' ')}
+            >
+              +{hiddenTopicCount}
+              <span className="sr-only"> more topics</span>
+            </span>
+          )}
           {project.postsCount !== undefined && project.postsCount > 0 && (
             <span>
               {project.postsCount.toLocaleString()}{' '}
@@ -570,7 +611,7 @@ export function ProjectCard({
                 <Button
                   size="sm"
                   variant={project.followed ? 'ghost' : 'primary'}
-                  className="pointer-coarse:min-h-11"
+                  className="min-w-22 pointer-coarse:min-h-11"
                   onClick={onFollow}
                   disabled={followPending}
                 >

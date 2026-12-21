@@ -1,5 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
-import * as m from 'motion/react-m'
+import { useRef, type ReactNode } from 'react'
 import type { Id } from '../../../../convex/_generated/dataModel'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -15,9 +14,7 @@ import {
   isExploreUserFollowed,
   type ExploreMode,
 } from '@/features/explore/state'
-import { EXPLORE_PAGINATED_PAGE_SIZE } from '@/features/explore/pagination'
 import { Compass } from '@/lib/icons'
-import { fadeUp, listStagger } from '@/lib/motion'
 import type { BuilderPreview } from '@/features/explore/types'
 import { toProjectCardData } from '@/features/project-card-preview'
 import { NearbyBuilderRow } from './nearby-builder-row'
@@ -140,11 +137,7 @@ function EmptyCityState({
   )
 }
 
-function getInitialPageKeys<T>(items: T[], getKey: (item: T) => string) {
-  return new Set(items.slice(0, EXPLORE_PAGINATED_PAGE_SIZE).map(getKey))
-}
-
-function InitialPageMotionList<T>({
+function FeedList<T>({
   children,
   getKey,
   items,
@@ -157,30 +150,14 @@ function InitialPageMotionList<T>({
   motionClassName?: string
   className: string
 }) {
-  const [initialKeys] = useState(() => getInitialPageKeys(items, getKey))
-
   return (
-    <m.div
-      className={className}
-      variants={listStagger}
-      initial="hidden"
-      animate="visible"
-    >
-      {items.map((item) => {
-        const key = getKey(item)
-        const row = children(item)
-
-        return initialKeys.has(key) ? (
-          <m.div key={key} variants={fadeUp} className={motionClassName}>
-            {row}
-          </m.div>
-        ) : (
-          <div key={key} className={motionClassName}>
-            {row}
-          </div>
-        )
-      })}
-    </m.div>
+    <div className={className}>
+      {items.map((item) => (
+        <div key={getKey(item)} className={motionClassName}>
+          {children(item)}
+        </div>
+      ))}
+    </div>
   )
 }
 
@@ -639,14 +616,14 @@ function ExploreFeedBody({
     return (
       <div className="mb-8">
         {heading}
-        <InitialPageMotionList
+        <FeedList
           key={`builders:${entranceKey}`}
           className={cardSheetClass}
           items={state.items}
           getKey={(builder) => String(builder.userId)}
         >
           {renderBuilderRow}
-        </InitialPageMotionList>
+        </FeedList>
         {footer}
       </div>
     )
@@ -656,7 +633,7 @@ function ExploreFeedBody({
     return (
       <div className="mb-8">
         {heading}
-        <InitialPageMotionList
+        <FeedList
           key={`posts:${entranceKey}`}
           className={cardSheetClass}
           items={state.items}
@@ -673,7 +650,7 @@ function ExploreFeedBody({
               visitor={visitor}
             />
           )}
-        </InitialPageMotionList>
+        </FeedList>
         {footer}
       </div>
     )
@@ -682,7 +659,7 @@ function ExploreFeedBody({
   return (
     <div className="mb-8">
       {heading}
-      <InitialPageMotionList
+      <FeedList
         key={`projects:${entranceKey}`}
         className={cardSheetClass}
         items={state.items}
@@ -786,7 +763,7 @@ function ExploreFeedBody({
             card
           )
         }}
-      </InitialPageMotionList>
+      </FeedList>
       {footer}
     </div>
   )

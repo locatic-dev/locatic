@@ -49,29 +49,29 @@ export async function buildOwnerSnapshot(db: Reader, user: Doc<'users'>) {
 }
 
 /**
- * `exploreOwner.cityId` is the owner's member city (null for region-only and
- * hidden owners), so the city indexes only hold members' projects. Global
- * eligibility depends on discovery participation, not on location
- * disclosure: a hidden owner with `appearInExplore` stays globally eligible.
+ * `exploreOwner.cityId` is the owner's member city (null for region-only,
+ * hidden and cityless owners), so the city indexes only hold members'
+ * projects. Global eligibility depends on discovery participation, not on
+ * location: an owner without a city who keeps `appearInExplore` still shows
+ * in global views (everywhere feed, tag pages, event galleries).
  */
 export function buildProjectExploreOwner(
   user: Doc<'users'>,
   isVisible: boolean,
 ) {
   const isOwnerActive = !isAccountDeleted(user) && user.deactivatedAt == null
-  const hasCity = user.profile.cityId !== null
 
   return {
     cityId: getMemberCityId(user),
     appearInExplore: user.appearInExplore,
     isActive: isOwnerActive,
-    isEligible: isVisible && isOwnerActive && user.appearInExplore && hasCity,
+    isEligible: isVisible && isOwnerActive && user.appearInExplore,
   }
 }
 
 /**
  * Live counterpart of `exploreOwner.isEligible` for a visible project: the
- * owner is active, takes part in discovery and has a profile city. Read
+ * owner is active and takes part in discovery. Read
  * paths use it to check the live owner when a stored `exploreOwner` could
  * predate the owner's latest change.
  */

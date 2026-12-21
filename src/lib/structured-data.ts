@@ -11,7 +11,7 @@ import {
 } from '@/features/about/about-content'
 import { SITE_URL } from '@/lib/seo'
 import { GITHUB_REPO_URL } from '@/lib/site-links'
-import { socialLinkHref } from '@/lib/social-links'
+import { resolveSocialLinks, type SocialLinkValues } from '@/lib/social-links'
 
 export type JsonLdNode = { '@type': string } & Record<string, unknown>
 
@@ -90,13 +90,7 @@ export function faqPageNode(): JsonLdNode {
   }
 }
 
-type SocialLinks = {
-  github: string
-  x: string | null
-  linkedin: string | null
-  bluesky: string | null
-  website: string | null
-}
+type SocialLinks = SocialLinkValues & { github: string }
 
 /** A profile as the public overview discloses it (`users.publicProfileOverview`). */
 export type ProfileStructuredData = {
@@ -131,12 +125,7 @@ export function profilePageNode(overview: ProfileStructuredData): JsonLdNode {
         : null
   const sameAs = [
     githubProfileUrl(overview.githubUsername),
-    ...(['x', 'linkedin', 'bluesky', 'website'] as const).flatMap(
-      (platform) => {
-        const href = socialLinkHref(platform, profile.socialLinks[platform])
-        return href ? [href] : []
-      },
-    ),
+    ...resolveSocialLinks(profile.socialLinks).map((link) => link.href),
   ]
   return {
     '@type': 'ProfilePage',

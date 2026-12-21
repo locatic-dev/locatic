@@ -2,20 +2,24 @@ import { describe, expect, it } from 'vitest'
 
 import {
   getSettingsAccountStateFromForm,
+  getSettingsAccountStateFromViewer,
   getSettingsDirty,
-  getSettingsUrlErrors,
+  getSettingsLinkErrors,
   type SettingsAccountFormState,
+  type SettingsSocialLinks,
 } from '../dirty'
+import { SOCIAL_LINK_PLATFORMS } from '@/lib/social-links'
+
+const noLinks = Object.fromEntries(
+  SOCIAL_LINK_PLATFORMS.map((platform) => [platform, null]),
+) as SettingsSocialLinks
 
 const base: SettingsAccountFormState = {
   displayName: 'Avinash Changrani',
   bio: 'Building what others can imagine',
   buildStatus: 'open_to_collab',
   cityId: 'city_blr',
-  twitter: 'avi',
-  linkedin: null,
-  bluesky: null,
-  website: null,
+  links: { ...noLinks, x: 'avi' },
 }
 
 describe('getSettingsDirty', () => {
@@ -29,10 +33,26 @@ describe('getSettingsDirty', () => {
     ['buildStatus', { buildStatus: 'building_solo' as const }],
     ['cityId', { cityId: 'city_hyd' }],
     ['cityId cleared to null', { cityId: null }],
-    ['twitter', { twitter: '@new' }],
-    ['linkedin', { linkedin: 'linkedin.com/in/avi' }],
-    ['bluesky', { bluesky: '@avi.bsky.social' }],
-    ['website', { website: 'https://avi.dev' }],
+    ['x', { links: { ...noLinks, x: 'new' } }],
+    [
+      'linkedin',
+      {
+        links: {
+          ...noLinks,
+          x: 'avi',
+          linkedin: 'https://linkedin.com/in/avi',
+        },
+      },
+    ],
+    [
+      'bluesky',
+      { links: { ...noLinks, x: 'avi', bluesky: 'avi.bsky.social' } },
+    ],
+    [
+      'website',
+      { links: { ...noLinks, x: 'avi', website: 'https://avi.dev/' } },
+    ],
+    ['leetcode', { links: { ...noLinks, x: 'avi', leetcode: 'avi' } }],
   ])('is dirty when %s changes', (_label, patch) => {
     expect(getSettingsDirty(base, { ...base, ...patch })).toBe(true)
   })
@@ -43,10 +63,7 @@ describe('getSettingsDirty', () => {
       bio: 'Building what others can imagine',
       buildStatus: 'open_to_collab',
       cityId: 'city_blr',
-      twitter: '@avi',
-      linkedin: '',
-      bluesky: '',
-      website: '',
+      links: { x: '@avi', linkedin: '', bluesky: '', website: '' },
     })
 
     expect(getSettingsDirty(base, current)).toBe(false)
@@ -55,18 +72,24 @@ describe('getSettingsDirty', () => {
   it('treats bare urls and persisted https urls as equivalent', () => {
     const persisted: SettingsAccountFormState = {
       ...base,
-      linkedin: 'https://linkedin.com/in/avi',
-      website: 'https://avi.dev/',
+      links: {
+        ...base.links,
+        linkedin: 'https://linkedin.com/in/avi',
+        website: 'https://avi.dev/',
+        codeforces: 'tourist',
+      },
     }
     const current = getSettingsAccountStateFromForm({
       displayName: base.displayName,
       bio: base.bio,
       buildStatus: base.buildStatus,
       cityId: base.cityId,
-      twitter: '@avi',
-      linkedin: 'linkedin.com/in/avi',
-      bluesky: '',
-      website: 'avi.dev',
+      links: {
+        x: '@avi',
+        linkedin: 'linkedin.com/in/avi',
+        website: 'avi.dev',
+        codeforces: 'https://codeforces.com/profile/tourist',
+      },
     })
 
     expect(getSettingsDirty(persisted, current)).toBe(false)
@@ -78,33 +101,53 @@ describe('getSettingsDirty', () => {
       bio: base.bio,
       buildStatus: base.buildStatus,
       cityId: base.cityId,
-      twitter: '@avi',
-      linkedin: '  ',
-      bluesky: '',
-      website: '',
+      links: { x: '@avi', linkedin: '  ', kaggle: '' },
     })
 
     expect(getSettingsDirty(base, current)).toBe(false)
   })
 })
 
-describe('settings URL validation', () => {
-  it('allows blank and bare HTTPS links but distinguishes malformed values from empty input', () => {
-    expect(getSettingsUrlErrors({ website: '', linkedin: '  ' })).toEqual({
-      website: null,
-      linkedin: null,
-    })
+describe('settings link validation', () => {
+  it('allows blank and valid links but distinguishes malformed values from empty input', () => {
+    expect(getSettingsLinkErrors({ website: '', linkedin: '  ' })).toEqual({})
     expect(
-      getSettingsUrlErrors({
+      getSettingsLinkErrors({
         website: 'example.com',
         linkedin: 'linkedin.com/in/demo',
+        leetcode: 'https://leetcode.com/u/demo/',
+        mastodon: '@demo@hachyderm.io',
       }),
-    ).toEqual({ website: null, linkedin: null })
-    const errors = getSettingsUrlErrors({
+    ).toEqual({})
+    const errors = getSettingsLinkErrors({
       website: 'not a valid website',
       linkedin: 'not a valid profile',
+      kaggle: 'https://evil.example/demo',
     })
     expect(errors.website).toMatch(/valid.*URL/)
     expect(errors.linkedin).toMatch(/valid.*URL/)
+    expect(errors.kaggle).toMatch(/valid kaggle/)
+  })
+})
+
+describe('getSettingsAccountStateFromViewer', () => {
+  it('normalizes stored values the same way as the form', () => {
+    const viewer = {
+      displayName: '  Avinash Changrani ',
+      bio: 'Building what others can imagine\n',
+      buildStatus: 'open_to_collab' as const,
+      cityId: 'city_blr',
+      socialLinks: { x: 'https://x.com/avi' },
+    }
+    const initial = getSettingsAccountStateFromViewer(viewer)
+    const current = getSettingsAccountStateFromForm({
+      displayName: viewer.displayName,
+      bio: viewer.bio,
+      buildStatus: viewer.buildStatus,
+      cityId: viewer.cityId,
+      links: { x: viewer.socialLinks.x },
+    })
+    expect(initial.displayName).toBe('Avinash Changrani')
+    expect(getSettingsDirty(initial, current)).toBe(false)
   })
 })

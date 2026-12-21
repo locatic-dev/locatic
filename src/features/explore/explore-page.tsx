@@ -73,6 +73,9 @@ import {
   useFirstPageSeed,
 } from '@/features/explore/first-page'
 import { ExploreHeader } from '@/features/explore/components/explore-header'
+import { ExploreTagStrip } from '@/features/explore/components/explore-tag-strip'
+import { ExploreEventsBlock } from '@/features/events/explore-events-block'
+import { getTagQuery } from '@/features/tags/tag'
 import { ExploreFilterSheet } from '@/features/explore/components/explore-filter-sheet'
 import {
   ExploreRail,
@@ -386,10 +389,14 @@ function ExploreView({ viewer }: { viewer: ExploreViewer | null }) {
       q: isBuilderSearchActive ? debouncedSearchQuery : '',
     }),
   )
+  const tagSearchQuery = isProjectSearchActive
+    ? getTagQuery(debouncedSearchQuery)
+    : null
   const projectSearchQuery = useQuery(
     projectSearchQueryOptions({
-      cityIds: queryCityIds,
+      cityIds: tagSearchQuery ? [] : queryCityIds,
       language: modeFilters.language,
+      limit: tagSearchQuery ? 30 : undefined,
       q: isProjectSearchActive ? debouncedSearchQuery : '',
       topic: modeFilters.topic,
     }),
@@ -976,6 +983,10 @@ function ExploreView({ viewer }: { viewer: ExploreViewer | null }) {
             width, so no dead band opens between them. */}
         <div className="lx-page-width-wide grid min-w-0 gap-8 xl:grid-cols-[minmax(0,1fr)_var(--lx-right-rail-width)] xl:gap-12">
           <div className="mx-auto w-full max-w-(--lx-feed-max) min-w-0 xl:mx-0 xl:max-w-none">
+            {currentMode === 'projects' &&
+              (tagSearchQuery || debouncedSearchQuery.length === 0) && (
+                <ExploreTagStrip tagQuery={tagSearchQuery} />
+              )}
             <ExploreFeed
               activeFilters={activeFilters}
               emptyCity={emptyCity}
@@ -1009,6 +1020,7 @@ function ExploreView({ viewer }: { viewer: ExploreViewer | null }) {
                 focus rings (4px) inside the scroll box, which clips. */}
             <div className="sticky top-6 -mt-1 -mr-6 -ml-4 max-h-[calc(100dvh-3rem)] overflow-y-auto pt-1 pr-6 pb-1 pl-4 [scrollbar-width:thin]">
               <ExploreRail placement="rail" {...railProps} />
+              <ExploreEventsBlock />
             </div>
           </div>
         </div>

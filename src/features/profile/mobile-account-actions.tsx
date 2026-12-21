@@ -8,7 +8,7 @@ export function ProfileMobileAccountActions({
   onSignOut: () => void
 }) {
   return (
-    <div className="grid w-full grid-cols-2 gap-2 md:hidden">
+    <div className="flex items-center gap-2 md:hidden">
       <Button asChild size="touch">
         <Link to="/settings" search={{ tab: 'account' }} preload={false}>
           <Settings size={13} />

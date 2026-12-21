@@ -5,7 +5,7 @@ import type { Id } from '../_generated/dataModel'
 import type { Doc } from './types'
 import { resolveProjectOwnerLogin } from './project_route'
 import { getProjectReactionCounts } from './reactions'
-import { getProjectTopics } from './topics'
+import { indexedProjectTopics } from './project_topics'
 import {
   buildStatusValidator,
   locationDisclosureValidator,
@@ -122,6 +122,9 @@ export const projectCardPreviewFields = {
     v.literal('hidden'),
     v.literal('unset'),
   ),
+  event: v.optional(
+    v.union(v.object({ slug: v.string(), name: v.string() }), v.null()),
+  ),
   ownerLocation: v.optional(projectCardSignalsFields.ownerLocation),
   ownerBuildStatus: v.optional(projectCardSignalsFields.ownerBuildStatus),
   latestUpdate: v.optional(projectCardSignalsFields.latestUpdate),
@@ -152,6 +155,7 @@ export type ProjectCardPreviewRecord = {
   authorAvatarUrl: string | null
   cityLabel: string | null
   cityVisibilityState: 'exact_city' | 'region_only' | 'hidden' | 'unset'
+  event?: { slug: string; name: string } | null
 } & Partial<ProjectCardSignals>
 
 async function getOwnerCity(
@@ -395,6 +399,8 @@ export async function buildProjectCardPreview(
       })
     : null
 
+  const event = await latestProjectEvent(db, project._id)
+
   return {
     projectId: project._id,
     ownerUserId: project.ownerId,
@@ -410,7 +416,7 @@ export async function buildProjectCardPreview(
     commentsCount: project.locatic.commentsCount,
     postsCount: project.locatic.postsCount ?? 0,
     // The card shows exactly the topics the Explore filter tests.
-    topics: getProjectTopics(project),
+    topics: indexedProjectTopics(project),
     lastCommitAt: project.github.lastCommitAt,
     updatedAt: project.updatedAt,
     authorName: ownerDisplayName,
@@ -418,6 +424,25 @@ export async function buildProjectCardPreview(
     authorAvatarUrl: owner.profile.avatarUrl,
     cityLabel,
     cityVisibilityState,
+    event,
     ...signals,
   }
+}
+
+async function latestProjectEvent(
+  db: DatabaseReader,
+  projectId: Id<'projects'>,
+): Promise<{ slug: string; name: string } | null> {
+  const rows = await db
+    .query('event_submissions')
+    .withIndex('by_project', (query) => query.eq('projectId', projectId))
+    .order('desc')
+    .take(3)
+  for (const row of rows) {
+    const event = await db.get(row.eventId)
+    if (event && event.deletedAt === null) {
+      return { slug: event.slug, name: event.name }
+    }
+  }
+  return null
 }

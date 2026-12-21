@@ -23,16 +23,6 @@ export const fadeUp: Variants = {
   },
 }
 
-// Parent wrapper for staggered list entrances. Apply to the list container
-// with `initial="hidden" animate="visible"`, and `fadeUp` on each child.
-// First page only — never re-stagger on pagination appends.
-export const listStagger: Variants = {
-  hidden: {},
-  visible: {
-    transition: { staggerChildren: 0.06 },
-  },
-}
-
 // Default `viewport` for whileInView scroll reveals: fire once, when a
 // quarter of the element is visible. Never re-animate on scroll-back.
 export const viewportOnce = { once: true, amount: 0.25 } as const

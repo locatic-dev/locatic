@@ -1773,13 +1773,7 @@ export const updateProfile = mutation({
       v.literal('hiring'),
       v.literal('just_exploring'),
     ),
-    socialLinks: v.object({
-      github: v.string(),
-      x: v.union(v.string(), v.null()),
-      linkedin: v.union(v.string(), v.null()),
-      bluesky: v.union(v.string(), v.null()),
-      website: v.union(v.string(), v.null()),
-    }),
+    socialLinks: socialLinksValidator,
   },
   handler: async (ctx, args) => {
     assertProfileTextLimits(args)
@@ -1979,15 +1973,7 @@ export const completeOnboarding = mutation({
     // Omitted when the status step was skipped; the sign-up default stays.
     buildStatus: v.optional(buildStatusValidator),
     // Omitted by the minimal onboarding flow; existing links stay.
-    socialLinks: v.optional(
-      v.object({
-        github: v.string(),
-        x: v.union(v.string(), v.null()),
-        linkedin: v.union(v.string(), v.null()),
-        bluesky: v.union(v.string(), v.null()),
-        website: v.union(v.string(), v.null()),
-      }),
-    ),
+    socialLinks: v.optional(socialLinksValidator),
     onboardingSelectedOwnedProjectIds: v.array(v.id('projects')),
     exploreCityIds: v.array(v.id('cities')),
     stackPrefs: v.array(v.string()),
