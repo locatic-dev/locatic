@@ -33,6 +33,7 @@ import {
 } from './lib/project_previews'
 import {
   indexedProjectTopics,
+  MAX_TOPIC_COUNT,
   parseTagQuery,
   writeProjectTags,
 } from './lib/project_topics'
@@ -872,7 +873,9 @@ export const submit = mutation({
     projectId: v.id('projects'),
     addTag: v.optional(v.boolean()),
   },
-  returns: v.object({ isLate: v.boolean() }),
+  // `tagged`: the project carries the event tag after this call. False when
+  // the builder opted out or the project already has the maximum topics.
+  returns: v.object({ isLate: v.boolean(), tagged: v.boolean() }),
   handler: async (ctx, args) => {
     const viewer = await getViewerOrThrow(ctx)
     let event = await requireLiveEvent(ctx, args.eventId)
@@ -929,11 +932,11 @@ export const submit = mutation({
     )
 
     // Tag the project with the event's tag so it also shows on #tag.
-    if (args.addTag !== false) {
-      const topics = indexedProjectTopics(project)
-      if (!topics.includes(event.tag) && topics.length < 20) {
-        await writeProjectTags(ctx.db, project, [...topics, event.tag], now)
-      }
+    const topics = indexedProjectTopics(project)
+    let tagged = topics.includes(event.tag)
+    if (args.addTag !== false && !tagged && topics.length < MAX_TOPIC_COUNT) {
+      await writeProjectTags(ctx.db, project, [...topics, event.tag], now)
+      tagged = true
     }
 
     await ctx.scheduler.runAfter(
@@ -941,7 +944,7 @@ export const submit = mutation({
       internal.github_actions.recordEventSubmissionCommit,
       { submissionId },
     )
-    return { isLate: timing.isLate }
+    return { isLate: timing.isLate, tagged }
   },
 })
 

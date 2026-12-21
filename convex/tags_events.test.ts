@@ -339,6 +339,69 @@ describe('events', () => {
     ).toMatchObject({ submissionCount: 2, submitterCount: 2, isListed: true })
   })
 
+  it('adds the event tag by default and keeps tags the builder adds', async () => {
+    const event = await createEvent()
+    const userId = await seedUser(t, { username: 'tagger', cityId: null })
+    const projectId = await seedProject(t, {
+      ownerId: userId,
+      name: 'tagger-app',
+      githubTopics: ['react'],
+    })
+
+    await expect(
+      as(t, 'tagger').mutation(api.events.submit, {
+        eventId: event._id,
+        projectId,
+      }),
+    ).resolves.toEqual({ isLate: false, tagged: true })
+    let project = await t.run((ctx) => ctx.db.get(projectId))
+    expect(project?.locatic.tags).toEqual(['react', 'buildweekend26'])
+
+    // Builders can add their own tags next to the event's.
+    await as(t, 'tagger').mutation(api.projects.updateTopics, {
+      projectId,
+      topics: [...project!.locatic.tags, 'ai', 'devtools'],
+    })
+    project = await t.run((ctx) => ctx.db.get(projectId))
+    expect(project?.locatic.tags).toEqual([
+      'react',
+      'buildweekend26',
+      'ai',
+      'devtools',
+    ])
+    expect(await tagPage(t, 'buildweekend26')).toEqual(['tagger/tagger-app'])
+    expect(await tagPage(t, 'devtools')).toEqual(['tagger/tagger-app'])
+
+    // Opting out leaves the topics alone.
+    const second = await seedProject(t, { ownerId: userId, name: 'second' })
+    await expect(
+      as(t, 'tagger').mutation(api.events.submit, {
+        eventId: event._id,
+        projectId: second,
+        addTag: false,
+      }),
+    ).resolves.toEqual({ isLate: false, tagged: false })
+  })
+
+  it('reports when a full topic list leaves no room for the event tag', async () => {
+    const event = await createEvent()
+    const { projectId } = await builder('full')
+    const topics = Array.from({ length: 20 }, (_, index) => `topic-${index}`)
+    await as(t, 'full').mutation(api.projects.updateTopics, {
+      projectId,
+      topics,
+    })
+
+    await expect(
+      as(t, 'full').mutation(api.events.submit, {
+        eventId: event._id,
+        projectId,
+      }),
+    ).resolves.toEqual({ isLate: false, tagged: false })
+    const project = await t.run((ctx) => ctx.db.get(projectId))
+    expect(project?.locatic.tags).toEqual(topics)
+  })
+
   it('enforces the submission window and marks late work', async () => {
     const upcoming = await createEvent({
       tag: 'later',
@@ -367,7 +430,7 @@ describe('events', () => {
         eventId: ended._id,
         projectId,
       }),
-    ).toEqual({ isLate: true })
+    ).toEqual({ isLate: true, tagged: true })
 
     const closed = await createEvent({
       tag: 'closed-jam',

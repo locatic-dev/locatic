@@ -3,7 +3,9 @@ import { Link } from '@tanstack/react-router'
 import {
   useEffect,
   useId,
+  useRef,
   useState,
+  useSyncExternalStore,
   type FormEvent,
   type ReactNode,
 } from 'react'
@@ -16,7 +18,8 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { citiesSearchQueryOptions } from '@/features/cities/queries'
 import { normalizeTag } from '@/features/tags/tag'
-import { Loader2, X } from '@/lib/icons'
+import { CalendarDays, Loader2, X } from '@/lib/icons'
+import { cn } from '@/lib/utils'
 import {
   EVENT_KIND_LABELS,
   EVENT_MODE_LABELS,
@@ -30,6 +33,9 @@ import { tagAvailabilityQueryOptions } from './queries'
 const labelClass = 'mb-1.5 block font-mono text-label text-text-muted'
 const hintClass = 'm-0 mt-1.5 text-meta text-text-muted'
 const MAX_LINKS = 5
+// Kind and where hold a word or two, so they size to their text.
+const compactSelectWrapper = 'w-fit'
+const compactSelect = 'h-9 w-auto pr-8 pl-2.5 pointer-coarse:h-11'
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export type EventFormValues = {
@@ -82,6 +88,22 @@ export function toEventMutationArgs(values: EventFormValues) {
     submissionDeadline: values.submissionDeadline,
     lateSubmissions: values.lateSubmissions,
     links: values.links,
+  }
+}
+
+/** The host a link points at, shown as its label until one is typed. */
+function linkHost(raw: string) {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  try {
+    const url = new URL(
+      /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`,
+    )
+    return url.hostname.includes('.')
+      ? url.hostname.replace(/^www\./, '')
+      : null
+  } catch {
+    return null
   }
 }
 
@@ -146,6 +168,96 @@ function TagHint({ tag, eventId }: { tag: string; eventId?: Id<'events'> }) {
         ? ` · already on ${data.projectCount} project${data.projectCount === 1 ? '' : 's'}`
         : ''}
     </>
+  )
+}
+
+const noopSubscribe = () => () => {}
+
+/**
+ * Whether the browser draws `datetime-local` times on a 24-hour clock, in
+ * which case the field gets its own AM/PM marker. False during SSR.
+ */
+function useTwentyFourHourClock() {
+  return useSyncExternalStore(
+    noopSubscribe,
+    () =>
+      new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions()
+        .hour12 === false,
+    () => false,
+  )
+}
+
+/**
+ * A `datetime-local` input with the picker button outside the box and an
+ * AM/PM marker where the browser's calendar icon would sit.
+ */
+function DateTimeField({
+  id,
+  label,
+  value,
+  onChange,
+}: {
+  id: string
+  label: string
+  value: number
+  onChange: (value: number) => void
+}) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const twentyFourHour = useTwentyFourHourClock()
+  const meridiem =
+    twentyFourHour && Number.isFinite(value)
+      ? new Date(value).getHours() < 12
+        ? 'AM'
+        : 'PM'
+      : null
+
+  function openPicker() {
+    const input = inputRef.current
+    if (!input) return
+    try {
+      input.showPicker()
+    } catch {
+      input.focus()
+    }
+  }
+
+  return (
+    <Field id={id} label={label}>
+      <div className="flex items-center gap-1">
+        <div className="relative min-w-0 flex-1">
+          <Input
+            ref={inputRef}
+            id={id}
+            type="datetime-local"
+            value={Number.isFinite(value) ? toDateTimeLocalValue(value) : ''}
+            className={cn(
+              'h-9 px-2.5 tabular-nums md:text-label [&::-webkit-calendar-picker-indicator]:hidden',
+              meridiem && 'pr-11',
+            )}
+            onChange={(event) =>
+              onChange(fromDateTimeLocalValue(event.target.value))
+            }
+          />
+          {meridiem && (
+            <span
+              data-testid="meridiem"
+              className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 font-mono text-label text-text-muted"
+            >
+              {meridiem}
+            </span>
+          )}
+        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={`pick ${label} date and time`}
+          onClick={openPicker}
+        >
+          <CalendarDays size={16} aria-hidden="true" />
+        </Button>
+      </div>
+    </Field>
   )
 }
 
@@ -255,10 +367,12 @@ export function EventForm({
         </div>
       </Field>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="flex flex-wrap gap-x-6 gap-y-4">
         <Field id={id('kind')} label="kind">
           <NativeSelect
             id={id('kind')}
+            wrapperClassName={compactSelectWrapper}
+            className={compactSelect}
             value={values.kind}
             onChange={(event) => set('kind', event.target.value as EventKind)}
           >
@@ -272,6 +386,8 @@ export function EventForm({
         <Field id={id('mode')} label="where">
           <NativeSelect
             id={id('mode')}
+            wrapperClassName={compactSelectWrapper}
+            className={compactSelect}
             value={values.mode}
             onChange={(event) => set('mode', event.target.value as EventMode)}
           >
@@ -335,40 +451,25 @@ export function EventForm({
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Field id={id('starts')} label="starts">
-          <Input
-            id={id('starts')}
-            type="datetime-local"
-            value={toDateTimeLocalValue(values.startsAt)}
-            onChange={(event) =>
-              set('startsAt', fromDateTimeLocalValue(event.target.value))
-            }
-          />
-        </Field>
-        <Field id={id('ends')} label="ends">
-          <Input
-            id={id('ends')}
-            type="datetime-local"
-            value={toDateTimeLocalValue(values.endsAt)}
-            onChange={(event) =>
-              set('endsAt', fromDateTimeLocalValue(event.target.value))
-            }
-          />
-        </Field>
-        <Field id={id('deadline')} label="submissions close">
-          <Input
-            id={id('deadline')}
-            type="datetime-local"
-            value={toDateTimeLocalValue(values.submissionDeadline)}
-            onChange={(event) =>
-              set(
-                'submissionDeadline',
-                fromDateTimeLocalValue(event.target.value),
-              )
-            }
-          />
-        </Field>
+      <div className="grid gap-4 md:grid-cols-3">
+        <DateTimeField
+          id={id('starts')}
+          label="starts"
+          value={values.startsAt}
+          onChange={(value) => set('startsAt', value)}
+        />
+        <DateTimeField
+          id={id('ends')}
+          label="ends"
+          value={values.endsAt}
+          onChange={(value) => set('endsAt', value)}
+        />
+        <DateTimeField
+          id={id('deadline')}
+          label="submissions close"
+          value={values.submissionDeadline}
+          onChange={(value) => set('submissionDeadline', value)}
+        />
       </div>
 
       <div className="flex items-center justify-between gap-3">
@@ -402,7 +503,10 @@ export function EventForm({
       </Field>
 
       <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-        <legend className={labelClass}>links (luma, devpost, website)</legend>
+        <legend className={labelClass}>links</legend>
+        <p className="m-0 -mt-1 text-meta text-text-muted">
+          registration, submissions, website, chat. any https link.
+        </p>
         {values.links.map((link, index) => (
           <div
             key={index}
@@ -412,7 +516,10 @@ export function EventForm({
               aria-label={`link ${index + 1} url`}
               value={link.url}
               inputMode="url"
-              placeholder="https://lu.ma/your-event"
+              placeholder="https://"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               className="min-w-0 flex-[2]"
               onChange={(event) => setLink(index, { url: event.target.value })}
             />
@@ -420,7 +527,7 @@ export function EventForm({
               aria-label={`link ${index + 1} label`}
               value={link.title ?? ''}
               maxLength={80}
-              placeholder="label (optional)"
+              placeholder={linkHost(link.url) ?? 'label (optional)'}
               className="min-w-0 flex-1"
               onChange={(event) =>
                 setLink(index, { title: event.target.value || null })

@@ -61,6 +61,12 @@ export function SubmitProjectDialog({
       toast.success(
         result.isLate ? 'submitted (marked late)' : 'project submitted',
       )
+      // An older backend omits `tagged`; only a definite false is news.
+      if (addTag && result.tagged === false) {
+        toast.warning(
+          `#${tag} was not added: the project already has 20 tags. remove one from the project page to add it.`,
+        )
+      }
       setSelected(null)
       onOpenChange(false)
     } catch (submitError) {
@@ -140,8 +146,13 @@ export function SubmitProjectDialog({
         )}
 
         <div className="flex items-center justify-between gap-3">
-          <label htmlFor={tagSwitchId} className="text-body text-text">
-            add <span className="font-mono">#{tag}</span> to its topics
+          <label htmlFor={tagSwitchId} className="flex min-w-0 flex-col">
+            <span className="text-body text-text">
+              add <span className="font-mono">#{tag}</span> to its tags
+            </span>
+            <span className="text-meta text-text-muted">
+              its other tags stay. add more anytime from the project page.
+            </span>
           </label>
           <Switch
             id={tagSwitchId}

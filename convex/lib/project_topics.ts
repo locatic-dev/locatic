@@ -3,7 +3,7 @@ import type { DatabaseReader, DatabaseWriter } from '../_generated/server'
 import { buildPostSearchText } from './posts'
 import { normalizeProjectTopic } from './topics'
 
-const MAX_TOPIC_COUNT = 20
+export const MAX_TOPIC_COUNT = 20
 const MAX_TOPIC_LENGTH = 50
 
 /**
