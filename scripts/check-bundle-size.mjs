@@ -6,8 +6,11 @@ import { gzipSync } from 'node:zlib'
 const BUNDLE_BUDGETS = [
   {
     label: 'initial client entry',
-    // Measured at ~68.5 KiB gzip; allow about 5% growth before review.
-    maxGzipBytes: 72 * 1024,
+    // Measured at ~68.5 KiB gzip, then ~72 KiB once routes shared more chunks:
+    // each shared chunk adds its path to the route preload list here, so the
+    // entry grows with the route graph even when no code is added to it.
+    // Raised to 73 KiB when event help popovers split out shared chunks.
+    maxGzipBytes: 73 * 1024,
     pattern: /^index-[\w-]+\.js$/,
   },
   {
