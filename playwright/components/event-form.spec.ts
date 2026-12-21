@@ -96,6 +96,7 @@ test('field help sits next to its field and follows the draft', async ({
   ).toHaveAttribute('href', '/t/buildweekend-26')
   await page.screenshot({ path: test.info().outputPath('tag-help.png') })
   await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
 
   await page
     .getByRole('button', { name: 'how submissions close works' })
@@ -104,6 +105,7 @@ test('field help sits next to its field and follows the draft', async ({
     'each submission records the latest commit at submit time',
   )
   await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
 
   const lateHelp = page.getByRole('button', {
     name: 'how late submissions works',
@@ -118,12 +120,14 @@ test('field help sits next to its field and follows the draft', async ({
   )
   await page.keyboard.press('Escape')
 
-  // Only rules without a field of their own stay below the form.
+  // Below the form: what the organizer can expect, not how to take part.
   const rules = page.getByRole('region', { name: 'how it works' })
   await expect(rules.getByRole('heading', { level: 3 })).toHaveText([
-    'taking part',
-    'discovery',
+    'after you create it',
+    'getting found',
   ])
+  await expect(rules).toContainText('share its link to bring builders in')
+  await expect(rules).not.toContainText('withdraw your submissions')
   await rules.screenshot({ path: test.info().outputPath('how-it-works.png') })
 })
 

@@ -30,6 +30,7 @@ import {
 } from './format'
 import {
   EventHowItWorks,
+  organizerGroups,
   HelpTip,
   lateRules,
   submissionRules,
@@ -623,7 +624,7 @@ export function EventForm({
           {footer}
         </div>
       </form>
-      <EventHowItWorks id={id('how-it-works')} />
+      <EventHowItWorks id={id('how-it-works')} groups={organizerGroups} />
     </div>
   )
 }

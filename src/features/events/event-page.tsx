@@ -41,9 +41,11 @@ import {
   formatEventTime,
 } from './format'
 import {
+  discoveryGroups,
   EventHowItWorks,
   HelpTip,
   lateRules,
+  participantRules,
   submissionRules,
   tagRules,
 } from './how-it-works'
@@ -242,6 +244,7 @@ function EventActions({
         >
           sign in to submit
         </SignInLink>
+        <HelpTip label="taking part" items={participantRules} />
       </div>
     )
   }
@@ -288,6 +291,7 @@ function EventActions({
           </Link>
         </Button>
       )}
+      <HelpTip label="taking part" items={participantRules} />
       <ReportMenu event={event} />
     </div>
   )
@@ -519,7 +523,7 @@ export function EventPageView({
       <Gallery event={event} />
       <Participants event={event} />
 
-      <EventHowItWorks id="event-how-it-works" />
+      <EventHowItWorks id="event-how-it-works" groups={discoveryGroups} />
 
       {event.viewer && (
         <SubmitProjectDialog

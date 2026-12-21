@@ -90,30 +90,63 @@ export function HelpTip({
   )
 }
 
-/** The rules with no field of their own: taking part and discovery. */
-export function EventHowItWorks({ id }: { id: string }) {
-  const groups: Array<{ title: string; items: ReactNode[] }> = [
-    {
-      title: 'taking part',
-      items: [
-        'join to appear under builders; submitting joins you too',
-        'visitors see only builders with public profiles',
-        'withdraw your submissions before leaving',
-      ],
-    },
-    {
-      title: 'discovery',
-      items: [
-        'shareable by link from the start',
-        'listed in events and explore after 3 submitters or 5 active builders',
-        'explore shows events on now, starting within 14 days, or ended within 14 days',
-        'tagged project cards in feeds, profiles and city pages link to the tag page',
-        'explore search, topic filter and trending tags include the tag',
-        'every builder and gallery card links to a profile',
-      ],
-    },
-  ]
+type RuleGroup = { title: string; items: ReactNode[] }
 
+/** What happens to an event once it exists, for the people creating one. */
+export const organizerGroups: RuleGroup[] = [
+  {
+    title: 'after you create it',
+    items: [
+      'it starts unlisted; share its link to bring builders in',
+      'builders join and submit from the event page',
+      'joined builders and their projects appear there as they come in',
+      'any organizer can withdraw a submission',
+      'add co-organizers from the edit page, up to 5 in all',
+      'the tag is fixed once the first project is submitted',
+    ],
+  },
+  {
+    title: 'getting found',
+    items: [
+      'listed in events and explore after 3 submitters or 5 active builders',
+      'explore shows events on now, starting within 14 days, or ended within 14 days',
+      'listed events with no submissions drop off 14 days after the deadline',
+      'the tag page, explore search and trending tags surface its projects',
+      '5 reports hide the event',
+    ],
+  },
+]
+
+/** Taking part, for builders looking at an event. Sits next to its actions. */
+export const participantRules: ReactNode[] = [
+  'join to show under builders; submitting joins you too',
+  'submit up to 3 of your own visible projects',
+  'visitors see only builders with public profiles',
+  'withdraw your submissions before leaving',
+]
+
+/** How builders and visitors find an event and its projects. */
+export const discoveryGroups: RuleGroup[] = [
+  {
+    title: 'discovery',
+    items: [
+      'listed in events and explore after 3 submitters or 5 active builders',
+      'explore shows events on now, starting within 14 days, or ended within 14 days',
+      'tagged project cards in feeds, profiles and city pages link to the tag page',
+      'explore search, topic filter and trending tags include the tag',
+      'every builder and gallery card links to a profile',
+    ],
+  },
+]
+
+/** The rules with no field or action of their own. */
+export function EventHowItWorks({
+  id,
+  groups,
+}: {
+  id: string
+  groups: RuleGroup[]
+}) {
   return (
     <section
       aria-labelledby={id}
